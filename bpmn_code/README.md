@@ -3,9 +3,19 @@
 Was Kanonik ohne Fachkonzept und ohne Sprachmodell kann – der offene Kern (Kanonik Core). Gleiche Eingaben, gleiches
 Ergebnis.
 
+## Ein Befehl
+
+```bash
+kanonik-pruefen --repo ../mein-projekt [--sprache de] [--dienst bestellung=order-service …] [--streng]
+```
+
+liest Java-Code und alle BPMN/DMN-Dateien des Repositorys (ohne `target/`, `build/`, `node_modules/` …) und schreibt
+`kanonik-befunde/befunde.md` (Englisch, mit `--sprache de` Deutsch) und `befunde.json`.
+
 ## In fünf Schritten
 
-Im Ordner `core/` (nach `pip install ./core` auch als Befehle `kanonik-pruefen` und `kanonik-kg`):
+Einzeln, z. B. für Schnittstellen und Glossar (im Wurzelordner des Kerns, nach `pip install .` auch als Befehle
+`kanonik-pruefen` und `kanonik-kg`):
 
 ```bash
 # 1. Java-Code lesen (ohne Domäne: Repository und Dienste angeben) -> java.json, aufrufe.json
@@ -52,8 +62,11 @@ einen der Namen), `camunda:expression="${bean.methode(…)}"` und Listener mit `
 bzw. `io.camunda:…`, Annahme `abgleich.connector_muster`) brauchen keinen Worker. Ohne Code im Repository (Vorlagen)
 meldet die Prüfung keine fehlenden Sender.
 
-Beispiel mit DMN: `tests/beispiel/kredit` (Kreditantrag mit zwei Entscheidungstabellen, Worker in Java und Go, Connector,
-Listener) – mit vier eingebauten Fehlern, die die Prüfung genau findet (`tests/test_dmn_und_worker.py`).
+Beispiele mit eingebauten Fehlern (`examples/`, erwartete Berichte in `expected/`, geprüft von `tests/test_beispiele.py`):
+Kreditantrag (DMN, Worker in Java und Go, Connector, Listener – vier Fehler), Bestellung (alle Regeln – neun),
+Urlaubsantrag (Camunda 7 – drei Fehler, vier Befunde). Camunda-7-Listener (Klasse mit `notify`) erfüllen Listener im
+Modell; ohne Modell sind sie kein Befund, weil sie oft per Plugin im Code registriert werden. Variablen, die sich nur in
+Groß- und Kleinschreibung unterscheiden (`mitarbeiterID`/`mitarbeiterId`), meldet `variable_abweichend`.
 
 **Messung (26.11.2026)** an den öffentlichen Beispielen camunda-8-examples und camunda-8-tutorials: 3 Befunde, alle
 echt (Job ohne Worker, leerer Worker), keine Fehlalarme; 36 von 37 eingebauten Fehlern (Job-Typ umbenannt, Worker
@@ -90,5 +103,5 @@ Code-Generierung und die Oberfläche.
 
 ## Tests
 
-`bpmn_code/tests/test_offener_kern.py` nutzt jede Funktion an einem erfundenen Beispielprojekt (`tests/beispiel`).
+`bpmn_code/tests/test_offener_kern.py` nutzt jede Funktion am erfundenen Beispiel `examples/bestellung`.
 Alle Tests laufen ohne Netz, ohne Sprachmodell und ohne Neo4j (`pytest` im Wurzelordner des Kerns).

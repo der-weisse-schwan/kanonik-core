@@ -37,3 +37,7 @@ jobs:
           kanonik-pruefen --help > /dev/null
           kanonik-kg --help > /dev/null
           python -m kanonik.annahmen > /dev/null
+      - name: Beispiel (ein Befehl, wie im README)
+        run: |
+          kanonik-pruefen --repo examples/kreditantrag --out /tmp/befunde
+          diff /tmp/befunde/befunde.md examples/kreditantrag/expected/findings.md

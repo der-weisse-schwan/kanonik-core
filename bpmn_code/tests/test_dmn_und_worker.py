@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Mykhaylo Khazanovych
-"""BPMN ↔ DMN ↔ Code am erfundenen Beispiel „Kreditantrag“ (tests/beispiel/kredit): Business Rule Tasks, DMN mit
+"""BPMN ↔ DMN ↔ Code am erfundenen Beispiel „Kreditantrag“ (examples/kreditantrag): Business Rule Tasks, DMN mit
 benötigter Entscheidung, Worker ohne type (Methodenname), abgeschalteter Worker, Execution Listener, Connector mit
 Element-Vorlage, Start über lokale Konstante, Worker in Go. Eingebaut sind genau vier Fehler – die Prüfung findet genau
 diese, ohne Fehlalarm."""
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 WURZEL = Path(__file__).resolve().parents[2]
-KREDIT = Path(__file__).resolve().parent / "beispiel" / "kredit"
+KREDIT = Path(__file__).resolve().parents[2] / "examples" / "kreditantrag"
 
 
 def _lauf(args, env):

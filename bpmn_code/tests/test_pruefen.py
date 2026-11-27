@@ -33,5 +33,6 @@ def test_pruefen_und_bericht(tmp_path):
             [_kl("C", [{"name": "start", "startet": ["unbekannt"]}])], tmp_path)
     b = m.pruefen()
     assert [(x["id"], x["regel"]) for x in b] == [("B01", "start_ohne_modell"), ("B02", "nachricht_ohne_sender")]
-    assert "## nachricht_ohne_sender" in bericht(b, m.quelle, m.code)
+    assert "## Message without sender (`nachricht_ohne_sender`)" in bericht(b, m.quelle, m.code)
+    assert "## Nachricht ohne Sender (`nachricht_ohne_sender`)" in bericht(b, m.quelle, m.code, "de")
     assert stamm("Msg_PaymentReceivedEvent") == "paymentreceived" and tokens("sendPaymentRequest") == ["payment", "request"]

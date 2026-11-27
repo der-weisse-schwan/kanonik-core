@@ -1,65 +1,148 @@
 # Kanonik Core
 
-Checks that your **BPMN models, your code and your interface glossary still fit together** – deterministic, without
-an LLM, runnable in CI. Same input, same result.
+**Find the places where your BPMN models and your code no longer agree – before production does.**
 
-Kanonik Core is the open part of Kanonik (Apache-2.0, see `LICENSE`). The closed part goes further and checks models,
-code and interfaces against the business specification itself.
+A job type with a typo. A worker that was switched off and never switched on again. A decision table the process
+calls but nobody deployed. A process variable spelled `mitarbeiterID` in one class and `mitarbeiterId` in another.
+None of this breaks the build, the unit tests usually pass, and reviewers rarely read BPMN XML. In production the
+instance just stops.
+
+Kanonik Core reads your repository – BPMN, DMN and code – and lists every such mismatch with the file and place to fix.
+It runs locally or in CI, needs no access to a Camunda cluster, uses no AI and sends no data anywhere. Same input, same
+result.
+
+## See it in 30 seconds
+
+```bash
+kanonik-pruefen --repo examples/kreditantrag
+```
+
+```markdown
+# BPMN ↔ code: findings
+
+4 findings · 1 process and 3 decisions in the models · 2 classes in the code
+
+| Rule                    | Findings | What happens in production                              |
+|-------------------------|----------|---------------------------------------------------------|
+| Job without worker      | 1        | Instances get stuck at this step.                       |
+| Variable name mismatch  | 1        | The value never arrives; decisions work with empty data.|
+| Decision missing        | 1        | The business rule task fails at runtime.                |
+| Decision never called   | 1        | Outdated rule – or a call is missing.                   |
+
+## Job without worker
+- B03 Job notify-customer has no worker (missing, fix in: code)
+  'Kunden benachrichtigen' (kreditantrag.bpmn) expects a worker for the job type notify-customer; no code
+  handles it – the process stops at this point. A worker for it is disabled (enabled = false):
+  KreditWorker.notifyCustomer.
+```
+
+The full report: [examples/kreditantrag/expected/findings.md](examples/kreditantrag/expected/findings.md).
 
 ## What it finds
 
-**BPMN ↔ code** (`bpmn_code/`, Camunda 8 and Camunda 7, Java plus job types in Go, C#, Node and Python):
+| Finding | Example | In production |
+|---|---|---|
+| **Job without worker** | the model expects `ship-goods`, no worker handles it (or it is disabled) | instances get stuck |
+| **Worker without model** | a worker for `refund-payment` that no model uses | dead code – or a typo on one side |
+| **Process start without model** | code starts `bestellung-v2`, the model is `bestellung` | every start fails |
+| **Message without sender** | the process waits for `PaymentReceived`, nobody sends it | instances wait forever |
+| **Variable name mismatch** | `remaimingAmount` read, `remainingAmount` written (also case: `ID` vs `Id`) | the value never arrives |
+| **Decision missing** | a business rule task calls a decision no DMN file contains | the step fails |
+| **Decision never called** | a decision in a DMN file that nothing calls | outdated rule – or a forgotten call |
+| **Placeholder instead of logic** | an empty worker, a gateway that always takes the same path | results silently missing |
+| **Naming mismatch** | task “Send receipt” sends the message `InvoiceSent` | model and code mean different things |
+| **Hard-coded data** | a REST endpoint that ignores its input and sends fixed values | every call sends the same data |
+| **Model not readable** | a BPMN/DMN file that is not valid XML | cannot be deployed |
 
-| Rule | Finding |
-|---|---|
-| `start_ohne_modell` | code starts a process that no model in the repository defines |
-| `job_ohne_worker` / `worker_ohne_job` | a service task's job type has no worker – or a worker handles a job type no model uses |
-| `nachricht_ohne_sender` | a model waits for a message that no service sends |
-| `platzhalter` | a step does nothing (empty worker, placeholder annotation, constant condition) |
-| `variable_abweichend` | a process variable is read but never written under that name (typo) |
-| `benennung_abweichend` | a task is named differently from the message its worker sends |
-| `feste_daten` | a REST endpoint ignores its input and sends fixed values |
-| `entscheidung_ohne_dmn` / `dmn_ohne_aufruf` | a business rule task calls a decision that does not exist – or a decision nobody calls |
-| `modell_unlesbar` | a BPMN/DMN file is not valid XML (cannot be deployed) |
+Measured on public projects (camunda-8-examples, camunda-bpm-examples, Camunda Marketplace blueprints with code): every
+finding was a real defect, no false alarms; nearly all deliberately planted defects were found
+([details](bpmn_code/README.md)).
 
-Measured on public examples (camunda-8-examples, camunda-bpm-examples, Camunda Marketplace blueprints with code):
-16 of 16 findings were real, no false alarms; planted defects found: 36/37, 18/18, 5/6 (details:
-`bpmn_code/README.md`).
-
-**Glossary ↔ interface** (`kg/`): reads WSDL/XSD, OpenAPI, AsyncAPI and JSON Schema, builds a graph with SHACL shapes,
-and maps fields to the terms of your glossary (CSV, YAML or JSON) – with method, score and confidence, terms without
-counterpart, fields without term.
-
-**Readers** (`quellcode/`, `bpmn_code/quelle.py`): Java code with call graph, OpenAPI/AsyncAPI derived from code,
-BPMN/DMN with sub-processes, call activities, listeners and decisions.
-
-## Quick start
+## Try it on your project
 
 ```bash
-pip install .                       # Python 3.10+
-python quellcode/java_leser.py --repo ../my-project --dienst order=order-service --out out/java.json
-python bpmn_code/quelle.py --dateien ../my-project/order-service/src/main/resources/*.bpmn --out out/bpmn.json
-kanonik-pruefen --bpmn-quelle out/bpmn.json --java out/java.json --out out/check    # befunde.json, befunde.md
-kanonik-kg run --api openapi.yaml --glossar glossary.csv --out out/kg              # matching/begriffe.json
+git clone https://github.com/der-weisse-schwan/kanonik-core && cd kanonik-core
+pip install .                                   # Python 3.10 or newer
+kanonik-pruefen --repo ../your-project          # report: ./kanonik-befunde/befunde.md (and befunde.json)
 ```
 
-With `--streng` the exit code is 1 when there are findings, so the check can gate a pull request. Each finding has a
-stable key (`schluessel`) to compare runs, and a German and an English title and description.
+Options: `--sprache de` for a German report, `--out <folder>`, `--dienst name=path` (several times) for a repository
+with several services, `--streng` to exit with code 1 when there are findings.
 
-Tests (all examples are fictitious: a credit application with DMN, a library with WSDL/XSD):
+## Use it in CI
+
+With `--streng` the check fails the build when model and code disagree. For GitHub Actions:
+
+```yaml
+- uses: actions/setup-python@v6
+  with: {python-version: "3.12"}
+- run: pip install git+https://github.com/der-weisse-schwan/kanonik-core@v0.3.0
+- run: kanonik-pruefen --repo . --streng
+- uses: actions/upload-artifact@v6
+  if: always()
+  with: {name: kanonik-befunde, path: kanonik-befunde/}
+```
+
+Each finding has a stable key (`schluessel` in `befunde.json`), so runs can be compared.
+
+## Examples
+
+Four fictitious projects with planted defects – each runs in seconds ([overview](examples/README.md)):
+
+| Example | Stack | Shows |
+|---|---|---|
+| [Credit application](examples/kreditantrag/) | Camunda 8, DMN, Java and Go workers | decisions checked against process and code |
+| [Online order](examples/bestellung/) | Camunda 8, Spring Boot microservices | the full range of checks |
+| [Leave request](examples/urlaubsantrag/) | Camunda 7, Spring delegates | Camunda 7 support |
+| [Library interface](examples/bibliothek-schnittstelle/) | WSDL/XSD, code lists, glossary | which glossary terms the interface really contains |
+
+## The second tool: glossary ↔ interface
+
+Business and IT often use different words for the same thing. `kanonik-kg` reads your interfaces (WSDL/XSD, OpenAPI,
+AsyncAPI, JSON Schema) and your glossary (CSV, YAML or JSON) and shows which terms the interface really contains,
+which terms are missing and which fields have no agreed term – plus the interface as a graph with SHACL shapes.
 
 ```bash
-pip install -e ".[test]"
-pytest
+kanonik-kg run --wsdl examples/bibliothek-schnittstelle/dienste --codelists examples/bibliothek-schnittstelle/codelisten \
+               --glossar examples/bibliothek-schnittstelle/glossar.csv --out out/
 ```
 
-## Notes
+Report: [examples/bibliothek-schnittstelle/expected/glossary.md](examples/bibliothek-schnittstelle/expected/glossary.md)
+(German for now). Details: [kg/README.md](kg/README.md).
 
-- Identifiers, rule names and most documentation are German; findings carry English texts as well (`titel_en`,
-  `beschreibung_en`). Translating the documentation is welcome.
-- Assumptions such as placeholder patterns or connector types are configurable: `python -m kanonik.annahmen`.
-- `kanonik` is a namespace package; the closed distribution adds further modules to it. Kanonik Core does not depend
-  on it.
+## What it reads
 
-Changes: `CHANGELOG.md`. Third-party licenses: `NOTICE`. Contributing: `CONTRIBUTING.md`. Security: `SECURITY.md`.
-German overview: `README.de.md`.
+- **Camunda 8:** Spring `@JobWorker` (with or without `type`, `enabled = false`), Java client `.jobType(…)`, workers in
+  Go, C#, Node and Python (job type), execution and task listeners, connectors (element templates, `io.camunda:…`),
+  business rule tasks and DMN.
+- **Camunda 7:** `JavaDelegate` and listeners (class, `${bean}`, `${bean.method(…)}`), external tasks, `decisionRef`.
+- **Code:** Java (Spring, Kafka, REST), process variables, messages, process starts.
+
+## Limits
+
+- The code is read as text, not compiled. Job types computed at runtime (`type="=variable"`) cannot be checked.
+- Workers in languages other than Java are recognised by their job type only.
+- Names in the models (task names, ids) appear in the report as written; rule keys and some identifiers are German
+  (`job_ohne_worker`) – the report shows an English name next to them.
+
+## FAQ
+
+**Does it need my Camunda cluster or credentials?** No. It only reads files in the repository.
+
+**Does it send code anywhere or use an LLM?** No. Everything runs locally and deterministically.
+
+**What if a finding is intended?** Thresholds and word lists are configurable (`python -m kanonik.annahmen`); each
+finding has a stable key you can filter on in CI.
+
+**How does it relate to Kanonik?** Kanonik Core is the open part of [Kanonik](https://kanonik.eu). Kanonik additionally
+checks models, code and interfaces against the business specification itself – which requirement is implemented
+where, and what is missing.
+
+## More
+
+- Technical reference: [bpmn_code/README.md](bpmn_code/README.md) (rules, readers, measurement),
+  [kg/README.md](kg/README.md) (interfaces, glossary, graph)
+- [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [NOTICE](NOTICE)
+- Deutsch: [README.de.md](README.de.md)
+
+License: Apache-2.0 ([LICENSE](LICENSE)).

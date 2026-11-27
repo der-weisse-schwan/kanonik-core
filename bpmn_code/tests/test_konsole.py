@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 WURZEL = Path(__file__).resolve().parents[2]
-KREDIT = Path(__file__).resolve().parent / "beispiel" / "kredit"
+KREDIT = Path(__file__).resolve().parents[2] / "examples" / "kreditantrag"
 
 
 def _lauf(args, tmp_path):

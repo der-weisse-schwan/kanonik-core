@@ -1,0 +1,10 @@
+Begriff;Englisch;Synonyme;Abkürzungen;Definition
+Leser;Reader;Nutzer;;Person mit gültigem Bibliotheksausweis
+Ausweisnummer;Library card number;Lesernummer;;Kennung des Bibliotheksausweises
+Medium;Medium;Exemplar;;ausleihbares Objekt (Buch, Zeitschrift, DVD)
+Signatur;Shelf mark;;;Standort des Mediums im Regal
+Medienart;Media type;;;Art des Mediums laut Codeliste
+Leihfrist;Loan period;;;Dauer der Ausleihe in Tagen
+Mahnung;Reminder;;;Aufforderung zur Rückgabe eines überfälligen Mediums
+Mahngebühr;Fee;Gebühr;;Betrag, der bei einer Mahnung fällig wird
+Vormerkung;Reservation;;;Reservierung eines ausgeliehenen Mediums
