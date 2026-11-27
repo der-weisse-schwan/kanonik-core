@@ -22,6 +22,8 @@ the documentation.
 3. New findings come with a German and an English title and description (`titel_en`, `beschreibung_en`) and a
    stable key (`schluessel`).
 4. Add a line to `CHANGELOG.md` under the next version.
+5. Changed a rule or a report text? Regenerate the expected reports of the examples (`python examples/aktualisieren.py`)
+   and commit them; a new rule deserves a planted defect in one of the examples.
 
 ## Developer Certificate of Origin
 

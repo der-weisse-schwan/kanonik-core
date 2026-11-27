@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Mykhaylo Khazanovych
-"""WSDL/XSD mit einem erfundenen Archiv (tests/beispiel_wsdl: Bibliothek mit zwei Services, drei Nachrichten, zwei
+"""WSDL/XSD mit einem erfundenen Archiv (examples/bibliothek-schnittstelle: Bibliothek mit zwei Services, drei Nachrichten, zwei
 Codelisten): Parser, Anordnungen als Ordner, ZIP je Service und Sammel-ZIP, Inventar, SHACL mit erzeugten Instanzen
 und Verstößen, Gesamtlauf mit Glossar. Ersetzt für den offenen Kern die Tests mit echten Schnittstellen."""
 from __future__ import annotations
@@ -23,7 +23,7 @@ from kg.wsdl_xsd import load_service_archives
 from instance import build_instance
 
 HIER = Path(__file__).resolve().parent
-BSP = HIER / "beispiel_wsdl"
+BSP = HIER.parents[1] / "examples" / "bibliothek-schnittstelle"
 DIENSTE, CODELISTEN = BSP / "dienste", BSP / "codelisten"
 AUSLEIHE, MAHNUNG = "de.beispiel.bibliothek.service.Ausleihe1", "de.beispiel.bibliothek.service.ProcessMahnung1"
 

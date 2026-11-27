@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erfundenes Beispiel (Camunda 7) für Kanonik Core – Urlaubsantrag mit Spring-Delegates. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  id="Definitions_urlaub" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="urlaubsantrag" name="Urlaubsantrag" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:executionListener class="de.beispiel.urlaub.AuditListener" event="start" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Start" name="Antrag gestellt" />
+    <bpmn:serviceTask id="Resturlaub" name="Resturlaub prüfen" camunda:delegateExpression="${resturlaubPruefen}" />
+    <bpmn:userTask id="Genehmigen" name="Antrag genehmigen" camunda:candidateGroups="teamleitung" />
+    <bpmn:serviceTask id="Vertretung" name="Vertretung informieren" camunda:class="de.beispiel.urlaub.VertretungInformieren" />
+    <bpmn:serviceTask id="Kalender" name="Im Kalender eintragen" camunda:expression="${kalender.eintragen(execution)}" />
+    <bpmn:endEvent id="Ende" name="Urlaub eingetragen" />
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Resturlaub" />
+    <bpmn:sequenceFlow id="f2" sourceRef="Resturlaub" targetRef="Genehmigen" />
+    <bpmn:sequenceFlow id="f3" sourceRef="Genehmigen" targetRef="Vertretung" />
+    <bpmn:sequenceFlow id="f4" sourceRef="Vertretung" targetRef="Kalender" />
+    <bpmn:sequenceFlow id="f5" sourceRef="Kalender" targetRef="Ende" />
+  </bpmn:process>
+</bpmn:definitions>

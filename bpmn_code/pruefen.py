@@ -27,6 +27,7 @@ abgleich.connector_muster, z. B. io.camunda:http-json:1) laufen in der Connector
 Schwellen und Wortlisten: kanonik.annahmen (je Domäne configuration/annahmen.yaml; python -m kanonik.annahmen). Der
 Abgleich mit einem Fachkonzept (Kanonik, nicht Teil des offenen Kerns) baut auf dieser Klasse auf.
 
+  kanonik-pruefen --repo ../mein-projekt [--sprache de] [--streng]     # ein Befehl: liest Code und Modelle selbst
   python bpmn_code/pruefen.py [--domain <Domäne>]                       # out/code -> out/pruefung/befunde.json, .md
   python bpmn_code/pruefen.py --bpmn-quelle q.json --java java.json --out ordner
 """
@@ -279,6 +280,8 @@ class ModellCode:
                     continue
                 if any(id(m_) in gemeldet for _, _, m_ in stellen):        # je Klasse nur ein Befund, nicht je Alias
                     continue
+                if all(m_.get("listener") for _, _, m_ in stellen):        # Listener: oft per Plugin/Code registriert
+                    continue
                 gemeldet.update(id(m_) for _, _, m_ in stellen)
                 d, k, m_ = stellen[0]
                 self.luecke("worker_ohne_job", "abweichend", "bpmn", f"Worker für {job} ohne Modell",
@@ -365,7 +368,7 @@ class ModellCode:
         for v, wo in gelesen.items():
             if v in geschrieben:
                 continue
-            nah = [x for x in geschrieben if 0 < levenshtein(v.lower(), x.lower()) <= 2 and len(v) >= 6]
+            nah = [x for x in geschrieben if x != v and levenshtein(v.lower(), x.lower()) <= 2 and len(v) >= 6]   # auch nur Groß/klein
             if nah:
                 de = next((g for g, en_ in self.glossar.items() if en_ and set(tokens(en_)) == set(tokens(nah[0]))), None)
                 self.luecke("variable_abweichend", "abweichend", "code", f"Variable {v} statt {nah[0]}",
@@ -492,41 +495,139 @@ class ModellCode:
         return out
 
 
-def bericht(befunde: list[dict], quelle: dict, code: dict) -> str:
-    """Befunde als Markdown: je Regel die Befunde mit Beschreibung und Belegen."""
+# Anzeigenamen der Regeln (Schlüssel bleiben: Feld regel und schluessel der Befunde) und was im Betrieb passiert
+REGEL_TEXT = {
+    "start_ohne_modell": ("Prozessstart ohne Modell", "Process start without model",
+                          "Der Start schlägt zur Laufzeit fehl.", "The start fails at runtime."),
+    "job_ohne_worker": ("Job ohne Worker", "Job without worker",
+                        "Instanzen bleiben an diesem Schritt stehen.", "Instances get stuck at this step."),
+    "worker_ohne_job": ("Worker ohne Modell", "Worker without model",
+                        "Toter Code oder ein Schreibfehler im Job-Typ.", "Dead code, or a typo in the job type."),
+    "nachricht_ohne_sender": ("Nachricht ohne Sender", "Message without sender",
+                              "Instanzen warten für immer.", "Instances wait forever."),
+    "platzhalter": ("Platzhalter statt Fachlogik", "Placeholder instead of logic",
+                    "Der Schritt tut nichts – Ergebnisse fehlen still.", "The step does nothing – results silently missing."),
+    "variable_abweichend": ("Variable anders geschrieben", "Variable name mismatch",
+                            "Der Wert kommt nicht an; Entscheidungen arbeiten mit leeren Daten.",
+                            "The value never arrives; decisions work with empty data."),
+    "benennung_abweichend": ("Benennung abweichend", "Naming mismatch",
+                             "Modell und Code meinen verschiedene Dinge – Verwechslungsgefahr.",
+                             "Model and code mean different things – easy to confuse."),
+    "feste_daten": ("Feste Daten statt Eingaben", "Hard-coded data instead of input",
+                    "Jeder Aufruf schickt dieselben Werte.", "Every call sends the same values."),
+    "entscheidung_ohne_dmn": ("Entscheidung fehlt", "Decision missing",
+                              "Der Business Rule Task schlägt zur Laufzeit fehl.", "The business rule task fails at runtime."),
+    "dmn_ohne_aufruf": ("Entscheidung ohne Aufruf", "Decision never called",
+                        "Veraltete Regel – oder ein Aufruf fehlt.", "Outdated rule – or a call is missing."),
+    "modell_unlesbar": ("Modell nicht lesbar", "Model not readable",
+                        "Die Datei lässt sich nicht deployen.", "The file cannot be deployed."),
+}
+ART = {"fehlt": ("fehlt", "missing"), "abweichend": ("abweichend", "mismatch"), "unvollstaendig": ("unvollständig", "incomplete")}
+SICHT = {"bpmn": ("Modell", "model"), "code": ("Code", "code"), "beide": ("Modell und Code", "model and code")}
+
+
+def regel_name(regel: str, sprache: str = "en") -> str:
+    t = REGEL_TEXT.get(regel)
+    return (t[1] if sprache == "en" else t[0]) if t else regel
+
+
+def bericht(befunde: list[dict], quelle: dict, code: dict, sprache: str = "en") -> str:
+    """Befunde als Markdown in der gewählten Sprache (en, de): Übersicht je Regel mit der Folge im Betrieb, dann je
+    Regel die Befunde mit Beschreibung und Belegen."""
+    en = sprache == "en"
     n_m = sum(len(m.get("prozesse") or []) for m in quelle.get("modelle") or [])
+    n_d = sum(len(m.get("entscheidungen") or []) for m in quelle.get("modelle") or [])
     n_k = sum(len(x.get("klassen") or []) for x in (code.get("dienste") or {}).values())
-    L = ["# BPMN ↔ Code: Befunde", "", f"{len(befunde)} Befunde · {n_m} Prozesse im Modell · {n_k} Klassen im Code", ""]
-    for regel in sorted({b["regel"] for b in befunde}):
-        L += [f"## {regel}", ""]
-        for b in [x for x in befunde if x["regel"] == regel]:
-            L += [f"- **{b['id']} {b['titel']}** ({b['art']}, Sicht {b['sicht']}): {b['beschreibung']}"]
-            L += [f"  - Beleg: {x}" for x in b["belege"]]
+    T = (lambda de, e: e) if en else (lambda de, e: de)
+
+    def z(n, de1, den, en1, enn):                   # Zahl mit Einzahl/Mehrzahl
+        return f"{n} {(en1 if n == 1 else enn) if en else (de1 if n == 1 else den)}"
+    L = [T("# BPMN ↔ Code: Befunde", "# BPMN ↔ code: findings"), "",
+         " · ".join([z(len(befunde), "Befund", "Befunde", "finding", "findings"),
+                     z(n_m, "Prozess", "Prozesse", "process", "processes") + T(" und ", " and ")
+                     + z(n_d, "Entscheidung", "Entscheidungen", "decision", "decisions") + T(" in den Modellen", " in the models"),
+                     z(n_k, "Klasse", "Klassen", "class", "classes") + T(" im Code", " in the code")]), ""]
+    if not befunde:
+        return "\n".join(L + [T("Keine Befunde – Modell und Code passen zusammen.", "No findings – models and code fit together."), ""])
+    regeln = sorted({b["regel"] for b in befunde}, key=lambda r: list(REGEL_TEXT).index(r) if r in REGEL_TEXT else 99)
+    L += [T("| Regel | Befunde | Folge im Betrieb |", "| Rule | Findings | What happens in production |"), "|---|---|---|"]
+    for r in regeln:
+        t = REGEL_TEXT.get(r)
+        L.append(f"| {regel_name(r, sprache)} (`{r}`) | {sum(b['regel'] == r for b in befunde)} | {(t[3] if en else t[2]) if t else ''} |")
+    L.append("")
+    for r in regeln:
+        L += [f"## {regel_name(r, sprache)} (`{r}`)", ""]
+        for b in [x for x in befunde if x["regel"] == r]:
+            titel = (b.get("titel_en") or b["titel"]) if en else b["titel"]
+            text = (b.get("beschreibung_en") or b["beschreibung"]) if en else b["beschreibung"]
+            art = ART.get(b["art"], (b["art"], b["art"]))[1 if en else 0]
+            sicht = SICHT.get(b["sicht"], (b["sicht"], b["sicht"]))[1 if en else 0]
+            L += [f"- **{b['id']} {titel}** ({art}, {T('zu ändern', 'fix in')}: {sicht})  ", f"  {text}"]
+            L += [f"  - {T('Beleg', 'Evidence')}: `{x}`" for x in b["belege"]]
         L.append("")
     return "\n".join(L) + "\n"
 
 
-def schreiben(out_dir: Path, quelle: dict, code: dict) -> list[dict]:
+def schreiben(out_dir: Path, quelle: dict, code: dict, sprache: str = "en") -> list[dict]:
     befunde = ModellCode(out_dir, quelle=quelle, code=code).pruefen()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "befunde.json").write_text(json.dumps({"befunde": befunde}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (out_dir / "befunde.md").write_text(bericht(befunde, quelle, code), encoding="utf-8")
+    (out_dir / "befunde.md").write_text(bericht(befunde, quelle, code, sprache), encoding="utf-8")
     return befunde
+
+
+AUSLASSEN = {".git", ".svn", "target", "build", "node_modules", ".venv", "venv", "dist", "out", ".idea", ".gradle", "bin", "obj"}
+
+
+def modelle_im_repo(repo: Path) -> list[Path]:
+    """BPMN- und DMN-Dateien eines Repositorys (ohne Build-, Abhängigkeits- und Versionsordner)."""
+    return sorted(f for f in repo.rglob("*") if f.suffix.lower() in (".bpmn", ".dmn") and f.is_file()
+                  and not AUSLASSEN & set(f.relative_to(repo).parts[:-1]))
+
+
+def aus_repo(repo: Path, dienste: list[str] = ()) -> tuple[dict, dict]:
+    """(Modelle, Code) eines Repositorys in einem Schritt: BPMN/DMN lesen (quelle.py), Code lesen (java_leser.py)."""
+    import xml.etree.ElementTree as ET
+    from bpmn_code import quelle as Q
+    from quellcode import java_leser as J
+    repo = repo.resolve()
+    modelle = []
+    for f in modelle_im_repo(repo):
+        try:
+            x = Q.lesen(f)
+        except ET.ParseError as e:
+            x = {"unlesbar": str(e)}
+        x["datei"] = f.relative_to(repo).as_posix()
+        modelle.append(x)
+    d = {n: repo / p for n, _, p in (x.partition("=") for x in dienste)} or {repo.name: repo}
+    return {"repo": str(repo), "modelle": modelle}, J.lesen(repo, d)
 
 
 def main(argv=None):
     from kanonik.konsole import utf8
     utf8()                                       # Windows: Umleitung sonst cp1252 (UnicodeEncodeError)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--repo", type=Path, default=None, help="Projekt prüfen (liest Code und BPMN/DMN selbst) – ein Befehl")
+    ap.add_argument("--dienst", action="append", default=[], metavar="NAME=PFAD",
+                    help="mit --repo: Dienst und Ordner (mehrfach); ohne: das ganze Repository als ein Dienst")
+    ap.add_argument("--sprache", "--lang", choices=["en", "de"], default="en", help="Sprache von befunde.md (Standard en)")
     ap.add_argument("--bpmn-quelle", type=Path, default=None, help="Standard: out/code/bpmn_quelle.json der Domäne")
     ap.add_argument("--java", type=Path, default=None, help="Standard: out/code/java.json der Domäne")
     ap.add_argument("--out", type=Path, default=None, help="Standard: out/pruefung der Domäne")
     ap.add_argument("--streng", action="store_true", help="Rückgabewert 1, wenn es Befunde gibt (CI-Prüfung)")
     a = ap.parse_args(argv)
-    q = _laden(a.bpmn_quelle or paths.OUT / "code" / "bpmn_quelle.json", {"modelle": []})
-    c = _laden(a.java or paths.OUT / "code" / "java.json", {"dienste": {}})
-    out = a.out or paths.OUT / "pruefung"
-    befunde = schreiben(out, q, c)
+    if a.repo:
+        if not a.repo.is_dir():
+            ap.error(f"--repo {a.repo}: kein Ordner")
+        q, c = aus_repo(a.repo, a.dienst)
+        out = a.out or Path("kanonik-befunde")
+    else:
+        q = _laden(a.bpmn_quelle or paths.OUT / "code" / "bpmn_quelle.json", {"modelle": []})
+        c = _laden(a.java or paths.OUT / "code" / "java.json", {"dienste": {}})
+        out = a.out or paths.OUT / "pruefung"
+    befunde = schreiben(out, q, c, a.sprache)
+    if a.repo:
+        print(f"{len(q['modelle'])} BPMN/DMN-Dateien, {sum(len(d['klassen']) for d in c['dienste'].values())} Klassen")
     print(f"{len(befunde)} Befunde -> {out}")
     return 1 if a.streng and befunde else 0
 

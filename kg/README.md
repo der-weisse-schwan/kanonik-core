@@ -59,7 +59,7 @@ pip install -e .[test]
 PYTHONPATH=.:tests pytest -q tests
 ```
 
-WSDL/XSD prüfen die Tests an einem erfundenen Archiv (`tests/beispiel_wsdl`: Bibliothek mit zwei Services, drei
+WSDL/XSD prüfen die Tests an einem erfundenen Archiv (`examples/bibliothek-schnittstelle`: Bibliothek mit zwei Services, drei
 Nachrichten, zwei Codelisten; `tests/test_wsdl_beispiel.py`).
 
 ## Ausgaben (`out/`)

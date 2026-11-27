@@ -24,7 +24,8 @@ Startwert), Methoden (Annotationen mit Argumenten, Parameter, Aufrufe, Zeichenke
   ungenutzte_parameter, literale_aufrufe   Hinweise auf feste Werte statt Eingaben
   regeln (F23)    Bedingungen der Methode (if, while, Ternär, return mit Vergleich): Text, Vergleiche mit Zahlen bzw.
                   aufgelösten Zahlkonstanten (MAX_NUMBER_OF_HOLDS -> 5) und die Folge (throw X, return, Aufruf)
-  worker (F23)    Camunda 7: JavaDelegate (Bean-Name aus @Component/@Named bzw. Klassenname klein) an execute,
+  worker (F23)    Camunda 7: JavaDelegate bzw. Execution-/TaskListener (Bean-Name aus @Component/@Named bzw. Klassenname
+                  klein) an execute bzw. notify,
                   @ExternalTaskSubscription("topic"); Camunda 8 über @JobWorker/@ZeebeWorker
   Spring (F23)    application*.yml/.properties des Moduls -> konfiguration je Dienst; Felder mit @Value("${key:std}")
                   tragen konfiguration (Schlüssel), standard und wert (aus der Konfiguration)
@@ -444,11 +445,14 @@ def stufe2(klassen: list[dict]) -> None:
                                 if ".".join(teile[i:]) in zkonst:
                                     v.setdefault("werte", {})[w] = zkonst[".".join(teile[i:])]
                                     break
-            if me["name"] == "execute" and any(_einfach(i) == "JavaDelegate" for i in k.get("implementiert") or []):
+            impl = {_einfach(i) for i in k.get("implementiert") or []}
+            if (me["name"] == "execute" and "JavaDelegate" in impl) or (me["name"] == "notify" and impl & {"ExecutionListener", "TaskListener"}):
                 ann = {a["name"]: a["args"] for a in k.get("annotationen") or []}
                 bean = (ann.get("Component") or ann.get("Named") or ann.get("Service") or {}).get("value")
                 einf = _einfach(k["name"])
                 me["worker"] = list(dict.fromkeys([bean or einf[:1].lower() + einf[1:], einf]))
+                if me["name"] == "notify":
+                    me["listener"] = True                     # erfüllt Listener im Modell; ohne Modell kein Befund
             klassen_ann = (k.get("annotationen") or []) if me["name"] == "execute" else []
             for a in [*me["annotationen"], *klassen_ann]:
                 if a["name"] == "ExternalTaskSubscription" and (a["args"].get("topicName") or a["args"].get("value")):

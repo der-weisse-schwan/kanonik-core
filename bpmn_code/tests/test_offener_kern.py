@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Mykhaylo Khazanovych
-"""Offener Kern: jede Funktion an einem erfundenen Beispielprojekt (tests/beispiel: Java, BPMN, Glossar) – so, wie ein
+"""Offener Kern: jede Funktion an einem erfundenen Beispielprojekt (examples/bestellung: Java, BPMN, Glossar) – so, wie ein
 Nutzer ihn ohne Fachkonzept und ohne den geschlossenen Teil verwendet (Kommandozeilen in eigenen Prozessen).
 
   Java lesen (quellcode/java_leser.py --repo) -> java.json, Aufrufgraph -> aufrufe.json
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 WURZEL = Path(__file__).resolve().parents[2]
-BEISPIEL = Path(__file__).resolve().parent / "beispiel"
+BEISPIEL = Path(__file__).resolve().parents[2] / "examples"             # erfundene Beispielprojekte (examples/)
 
 
 def _lauf(args, cwd=WURZEL, env=None):
@@ -37,13 +37,13 @@ def ergebnis(tmp_path_factory):
     leer = t / "domaenen"
     leer.mkdir()
     env = {"KANONIK_DOMAINS": str(leer)}
-    _lauf([WURZEL / "quellcode" / "java_leser.py", "--repo", BEISPIEL, "--dienst", "shop=shop", "--out", t / "java.json"], env=env)
-    _lauf([WURZEL / "bpmn_code" / "quelle.py", "--dateien", BEISPIEL / "shop/src/main/resources/bestellung.bpmn", "--out", t / "bpmn_quelle.json"],
+    _lauf([WURZEL / "quellcode" / "java_leser.py", "--repo", BEISPIEL, "--dienst", "shop=bestellung", "--out", t / "java.json"], env=env)
+    _lauf([WURZEL / "bpmn_code" / "quelle.py", "--dateien", BEISPIEL / "bestellung/src/main/resources/bestellung.bpmn", "--out", t / "bpmn_quelle.json"],
           env=env)
     _lauf([WURZEL / "quellcode" / "schnittstellen_aus_code.py", "--java", t / "java.json", "--out", t], env=env)
     _lauf([WURZEL / "bpmn_code" / "pruefen.py", "--bpmn-quelle", t / "bpmn_quelle.json", "--java", t / "java.json",
            "--out", t / "pruefung"], env=env)
-    _lauf(["-m", "kg.cli", "run", "--api", t / "openapi.yaml", t / "asyncapi.yaml", "--glossar", BEISPIEL / "glossar.csv",
+    _lauf(["-m", "kg.cli", "run", "--api", t / "openapi.yaml", t / "asyncapi.yaml", "--glossar", BEISPIEL / "bestellung" / "glossar.csv",
            "--out", t / "kg"], cwd=WURZEL / "kg", env=env)
     return t
 
@@ -86,7 +86,7 @@ def test_bpmn_code_pruefen(ergebnis):
     assert not any("archive-order" in t for t in titel)                # Worker im Unterprozess gefunden
     assert all(x["anforderungen"] == [] and x["belege"] for x in b)     # ohne Fachkonzept keine Anforderungen
     md = (ergebnis / "pruefung" / "befunde.md").read_text(encoding="utf-8")
-    assert md.startswith("# BPMN ↔ Code: Befunde") and "B01" in md
+    assert md.startswith("# BPMN ↔ code: findings") and "B01" in md and "(`job_ohne_worker`)" in md
 
 
 def test_begriffe_und_schnittstelle(ergebnis):
