@@ -27,7 +27,8 @@ abgleich.connector_muster, z. B. io.camunda:http-json:1) laufen in der Connector
 Schwellen und Wortlisten: kanonik.annahmen (je Domäne configuration/annahmen.yaml; python -m kanonik.annahmen). Der
 Abgleich mit einem Fachkonzept (Kanonik, nicht Teil des offenen Kerns) baut auf dieser Klasse auf.
 
-  kanonik-pruefen --repo ../mein-projekt [--sprache de] [--streng]     # ein Befehl: liest Code und Modelle selbst
+  kanonik-pruefen --repo ../mein-projekt [--sprache de] [--streng] [--github]   # ein Befehl: liest Code und Modelle selbst
+                                                                        # -> befunde.md, befunde.json, befunde.sarif
   python bpmn_code/pruefen.py [--domain <Domäne>]                       # out/code -> out/pruefung/befunde.json, .md
   python bpmn_code/pruefen.py --bpmn-quelle q.json --java java.json --out ordner
 """
@@ -568,11 +569,112 @@ def bericht(befunde: list[dict], quelle: dict, code: dict, sprache: str = "en") 
     return "\n".join(L) + "\n"
 
 
+# Schwere je Regel für SARIF und GitHub: error = scheitert zur Laufzeit, warning = Hinweis auf Fehler oder toten Code
+FEHLER = {"start_ohne_modell", "job_ohne_worker", "nachricht_ohne_sender", "entscheidung_ohne_dmn", "modell_unlesbar",
+          "variable_abweichend"}
+
+
+def _version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("kanonik-core")
+    except Exception:  # noqa: BLE001 – ohne Installation
+        m = re.search(r'^version = "([^"]+)"', (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+        return m.group(1) if m else "0"
+
+
+def stellen(befund: dict, code: dict, repo: Path | None) -> list[tuple[str, int]]:
+    """(Datei relativ zum Repository, Zeile) je Beleg: Java über Klasse/Methode und ihre Zeile, BPMN/DMN über die id des
+    Elements in der Datei; sonst Zeile 1."""
+    zeilen: dict[tuple[str, str], int] = {}
+    for d in (code.get("dienste") or {}).values():
+        for k in d.get("klassen") or []:
+            zeilen[(k.get("datei") or "", k["name"])] = k.get("zeile") or 1
+            for m in k.get("methoden") or []:
+                zeilen[(k.get("datei") or "", f"{k['name']}.{m['name']}")] = m.get("zeile") or k.get("zeile") or 1
+    out = []
+    for b in befund.get("belege") or []:
+        datei, _, rest = str(b).partition(": ")
+        if not rest or "/" not in datei and "." not in datei:
+            continue
+        rest = rest.strip()
+        zeile = zeilen.get((datei, rest.split("(")[0].strip())) or zeilen.get((datei, rest.split(".")[0]))
+        if zeile is None and repo is not None and (repo / datei).is_file():
+            wort = re.split(r"[\s(]", rest)[0]
+            ziel = rest.split("Entscheidung ", 1)[1].split()[0] if rest.startswith("Entscheidung ") else wort
+            try:
+                for i, z in enumerate((repo / datei).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                    if f'id="{ziel}"' in z or f"id='{ziel}'" in z:
+                        zeile = i
+                        break
+            except OSError:
+                pass
+        out.append((datei, zeile or 1))
+    return out
+
+
+def sarif(befunde: list[dict], code: dict, repo: Path | None, sprache: str = "en") -> dict:
+    """Befunde als SARIF 2.1.0 (GitHub Code Scanning, IDEs): Regeln mit Namen und Folge im Betrieb, je Befund Stellen
+    und ein stabiler Fingerabdruck (schluessel)."""
+    en = sprache == "en"
+    regeln = sorted({b["regel"] for b in befunde} | set(REGEL_TEXT), key=lambda r: list(REGEL_TEXT).index(r) if r in REGEL_TEXT else 99)
+    rules = []
+    for r in regeln:
+        t = REGEL_TEXT.get(r, (r, r, "", ""))
+        rules.append({"id": r, "name": "".join(w.capitalize() for w in t[1].replace("-", " ").split()),
+                      "shortDescription": {"text": t[1] if en else t[0]}, "fullDescription": {"text": t[3] if en else t[2]},
+                      "defaultConfiguration": {"level": "error" if r in FEHLER else "warning"},
+                      "helpUri": "https://github.com/der-weisse-schwan/kanonik-core#what-it-finds"})
+    results = []
+    for b in befunde:
+        orte = stellen(b, code, repo) or [("", 1)]
+        text = (b.get("beschreibung_en") or b["beschreibung"]) if en else b["beschreibung"]
+        titel = (b.get("titel_en") or b["titel"]) if en else b["titel"]
+        results.append({
+            "ruleId": b["regel"], "ruleIndex": regeln.index(b["regel"]), "level": "error" if b["regel"] in FEHLER else "warning",
+            "message": {"text": f"{titel}: {text}"},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": u, **({"uriBaseId": "%SRCROOT%"} if u else {})},
+                                                **({"region": {"startLine": z}} if u else {})}} for u, z in orte if u] or [],
+            "partialFingerprints": {"kanonikKey/v1": b["schluessel"]},
+            "properties": {"kanonikId": b["id"], "art": b["art"], "sicht": b["sicht"]}})
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+            "runs": [{"tool": {"driver": {"name": "Kanonik Core", "version": _version(), "semanticVersion": _version(),
+                                          "informationUri": "https://github.com/der-weisse-schwan/kanonik-core", "rules": rules}},
+                      "results": results}]}
+
+
+def _gh(text: str, eigenschaft: bool = False) -> str:
+    """Text für GitHub-Workflow-Befehle maskieren (%, Zeilenumbruch; in Eigenschaften auch : und ,)."""
+    t = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return t.replace(":", "%3A").replace(",", "%2C") if eigenschaft else t
+
+
+def github_anmerkungen(befunde: list[dict], code: dict, repo: Path | None, praefix: str = "", sprache: str = "en") -> list[str]:
+    """Zeilen ::error/::warning für GitHub Actions – erscheinen als Anmerkungen im Pull Request (ohne Code Scanning)."""
+    en = sprache == "en"
+    out = []
+    for b in befunde:
+        art = "error" if b["regel"] in FEHLER else "warning"
+        titel = (b.get("titel_en") or b["titel"]) if en else b["titel"]
+        text = (b.get("beschreibung_en") or b["beschreibung"]) if en else b["beschreibung"]
+        kopf = f"{regel_name(b['regel'], sprache)}: {titel}"
+        orte = stellen(b, code, repo)
+        if orte:
+            u, z = orte[0]
+            pfad = f"{praefix.rstrip('/')}/{u}" if praefix and praefix not in (".", "./") else u
+            out.append(f"::{art} file={_gh(pfad, True)},line={z},title={_gh(kopf, True)}::{_gh(text)}")
+        else:
+            out.append(f"::{art} title={_gh(kopf, True)}::{_gh(text)}")
+    return out
+
+
 def schreiben(out_dir: Path, quelle: dict, code: dict, sprache: str = "en") -> list[dict]:
     befunde = ModellCode(out_dir, quelle=quelle, code=code).pruefen()
     out_dir.mkdir(parents=True, exist_ok=True)
+    repo = Path(quelle["repo"]) if quelle.get("repo") else None
     (out_dir / "befunde.json").write_text(json.dumps({"befunde": befunde}, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "befunde.md").write_text(bericht(befunde, quelle, code, sprache), encoding="utf-8")
+    (out_dir / "befunde.sarif").write_text(json.dumps(sarif(befunde, code, repo, sprache), ensure_ascii=False, indent=1), encoding="utf-8")
     return befunde
 
 
@@ -615,6 +717,8 @@ def main(argv=None):
     ap.add_argument("--java", type=Path, default=None, help="Standard: out/code/java.json der Domäne")
     ap.add_argument("--out", type=Path, default=None, help="Standard: out/pruefung der Domäne")
     ap.add_argument("--streng", action="store_true", help="Rückgabewert 1, wenn es Befunde gibt (CI-Prüfung)")
+    ap.add_argument("--github", action="store_true",
+                    help="GitHub Actions: Befunde als Anmerkungen (::error/::warning), Bericht in die Zusammenfassung, Ausgaben")
     a = ap.parse_args(argv)
     if a.repo:
         if not a.repo.is_dir():
@@ -628,6 +732,19 @@ def main(argv=None):
     befunde = schreiben(out, q, c, a.sprache)
     if a.repo:
         print(f"{len(q['modelle'])} BPMN/DMN-Dateien, {sum(len(d['klassen']) for d in c['dienste'].values())} Klassen")
+    if a.github:
+        import os
+        repo = Path(q["repo"]) if q.get("repo") else None
+        praefix = os.path.relpath(repo, Path.cwd()).replace("\\", "/") if repo else ""
+        for z in github_anmerkungen(befunde, c, repo, "" if praefix == "." else praefix, a.sprache):
+            print(z)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                f.write((out / "befunde.md").read_text(encoding="utf-8") + "\n")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write(f"findings={len(befunde)}\nerrors={sum(b['regel'] in FEHLER for b in befunde)}\n"
+                        f"report={out / 'befunde.md'}\nsarif={out / 'befunde.sarif'}\n")
     print(f"{len(befunde)} Befunde -> {out}")
     return 1 if a.streng and befunde else 0
 

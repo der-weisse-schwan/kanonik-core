@@ -12,7 +12,7 @@ kanonik-kg run --wsdl examples/bibliothek-schnittstelle/dienste \
                --glossar examples/bibliothek-schnittstelle/glossar.csv --out out/bibliothek
 ```
 
-Report: `out/bibliothek/matching/begriffe.md`; expected: [expected/glossary.md](expected/glossary.md) (German for now).
+Report: `out/bibliothek/matching/begriffe.md`; expected: [expected/glossary.md](expected/glossary.md).
 Besides the report the run writes the interface as a graph with SHACL shapes (`out/bibliothek/shacl`, `neo4j/`).
 
 ## What the report shows

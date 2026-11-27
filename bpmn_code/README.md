@@ -24,7 +24,7 @@ python quellcode/java_leser.py --repo ../mein-projekt --dienst bestellung=order-
 # 2. vorhandenes BPMN lesen -> bpmn_quelle.json
 python bpmn_code/quelle.py --dateien ../mein-projekt/order-service/src/main/resources/*.bpmn --out out/bpmn_quelle.json
 
-# 3. BPMN ↔ Code prüfen -> out/pruefung/befunde.json, befunde.md
+# 3. BPMN ↔ Code prüfen -> out/pruefung/befunde.json, befunde.md, befunde.sarif (SARIF 2.1.0; --github: Anmerkungen in GitHub Actions)
 python bpmn_code/pruefen.py --bpmn-quelle out/bpmn_quelle.json --java out/java.json --out out/pruefung
 
 # 4. Schnittstellen aus dem Code (OpenAPI, AsyncAPI) -> out/openapi.yaml, out/asyncapi.yaml

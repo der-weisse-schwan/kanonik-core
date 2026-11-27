@@ -42,6 +42,7 @@ class Config:
     expert_knowledge: Path | None = None   # Fachwissen außerhalb der VA (Begriffe für den Abgleich)
     api: list[Path] | None = None          # Code First: OpenAPI-/AsyncAPI-Dateien statt bzw. zusätzlich zu WSDL/XSD
     glossar: Path | None = None            # nur ein Glossar statt va (CSV, YAML, JSON; va.load_glossar)
+    sprache: str = "en"                    # Sprache von matching/begriffe.md (en, de)
 
 
 def _de_folge(d):
@@ -223,7 +224,7 @@ def run(cfg: Config) -> dict:
     _csv(mt / "message_sections.csv", [l.to_dict() for l in m.links if l.rel == "DESCRIBED_IN"])
     _skos(m, out / "matching" / "skos_mappings.ttl")
     from .glossar_bericht import schreiben as glossar_bericht   # Begriffe ↔ Schnittstelle: zugeordnet, unsicher, ohne Gegenstück
-    glossar_bericht(m, va, mt)
+    glossar_bericht(m, va, mt, cfg.sprache)
 
     # 5b) Begriffsschicht (gemeinsamer Graph): Terme -> Begriffe, Vorschläge
     layer = None

@@ -95,7 +95,7 @@ def test_begriffe_und_schnittstelle(ergebnis):
     assert b["Bestellnummer"]["felder"] == ["InvoiceSent.orderId", "OrderPlacedEvent.orderId", "OrderRequest.orderId"]
     assert b["Bestellnummer"]["zuordnungen"][0]["sicherheit"] == "sicher" and b["Betrag"]["felder"] == ["OrderRequest.amount"]
     assert "Lieferschein" in g["ohne_gegenstueck"] and g["zahlen"]["begriffe"] == 6
-    assert (ergebnis / "kg" / "matching" / "begriffe.md").read_text(encoding="utf-8").startswith("# Begriffe ↔ Schnittstelle")
+    assert (ergebnis / "kg" / "matching" / "begriffe.md").read_text(encoding="utf-8").startswith("# Glossary ↔ interface")
     assert (ergebnis / "kg" / "shacl" / "shapes.ttl").exists() and (ergebnis / "kg" / "neo4j" / "load.cypher").exists()
 
 
