@@ -1,24 +1,24 @@
-# Begriffe ↔ Schnittstelle
+# Glossary ↔ interface
 
-7 von 9 Begriffen zugeordnet · 6 Felder mit Begriff · 5 Benennungen der Schnittstelle ohne Begriff
+7 of 9 terms found · 6 fields with a term · 5 names in the interface without a term
 
-| Begriff | Benennung in der Schnittstelle | Felder | Verfahren | Sicherheit |
+| Term | Name in the interface | Fields | Method | Confidence |
 |---|---|---|---|---|
-| Ausweisnummer | Ausweisnummer | BIB-0001 | exact (1.0) | sicher |
-| Medium | Medium | BIB-0010 | exact (1.0) | sicher |
-| Signatur | Signatur | BIB-0011 | exact (1.0) | sicher |
-| Medienart | Medienart | BIB-0012 | exact (1.0) | sicher |
-| Leihfrist | Leihfrist in Tagen | BIB-0003 | contains_concept (0.6) | wahrscheinlich |
-| Mahnung | Erste Mahnung |  | contains_concept (0.6) | wahrscheinlich |
-| Mahnung | Letzte Mahnung |  | contains_concept (0.6) | wahrscheinlich |
-| Mahngebühr | Gebühr | BIB-0007 | exact (1.0) | sicher |
+| Ausweisnummer | Ausweisnummer | BIB-0001 | exact (1.0) | certain |
+| Medium | Medium | BIB-0010 | exact (1.0) | certain |
+| Signatur | Signatur | BIB-0011 | exact (1.0) | certain |
+| Medienart | Medienart | BIB-0012 | exact (1.0) | certain |
+| Leihfrist | Leihfrist in Tagen | BIB-0003 | contains_concept (0.6) | likely |
+| Mahnung | Erste Mahnung |  | contains_concept (0.6) | likely |
+| Mahnung | Letzte Mahnung |  | contains_concept (0.6) | likely |
+| Mahngebühr | Gebühr | BIB-0007 | exact (1.0) | certain |
 
-## Begriffe ohne Gegenstück in der Schnittstelle
+## Terms not found in the interface
 
 - Leser
 - Vormerkung
 
-## Benennungen der Schnittstelle ohne Begriff
+## Names in the interface without a term
 
 - Leihdatum: BIB-0002
 - Mahnstufe: BIB-0006

@@ -34,6 +34,7 @@ def main(argv=None):
     r.add_argument("--glossar", type=Path, default=None,
                    help="statt --va: nur ein Glossar (CSV mit Spalten Begriff;Englisch;Synonyme;Abkürzungen;Definition, YAML oder JSON)")
     r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--sprache", choices=["en", "de"], default="en", help="Sprache von matching/begriffe.md (Standard en)")
     r.add_argument("--expert-knowledge", type=Path, default=None,
                    help="Fachwissen außerhalb der VA (expert_knowledge.json): zusätzliche Begriffe/Abkürzungen für den Abgleich")
     r.add_argument("--focus", default=None, help="Fokus-Service des Berichts (Archivname); Standard: der erste")
@@ -99,7 +100,7 @@ def main(argv=None):
     if a.cmd == "run" and not (a.va or a.glossar):
         ap.error("--va oder --glossar angeben")
     res = run(Config(a.wsdl, a.messages, a.codelists, a.va, a.out, a.focus, a.scope, a.va_graph, a.expert_knowledge,
-                     a.api, a.glossar))
+                     a.api, a.glossar, sprache=a.sprache))
     print(json.dumps(res["stats"], ensure_ascii=False, indent=1))
     inp = res["stats"]["inputs"]
     if a.api and not a.wsdl:

@@ -38,7 +38,8 @@ kanonik-kg run \
 `synonyms`, `abbreviations`, `definition`; Trennzeichen `;` oder `,`; Listen in einer Zelle mit `|`), bzw. YAML/JSON mit
 einer Liste `begriffe`. Ergebnis zusätzlich `matching/begriffe.json` und `begriffe.md`: je Begriff die Benennungen und
 Felder der Schnittstelle mit Verfahren, Bewertung und Sicherheit (sicher ab 0.9, wahrscheinlich ab 0.6, sonst unsicher),
-Begriffe ohne Gegenstück, Benennungen der Schnittstelle ohne Begriff.
+Begriffe ohne Gegenstück, Benennungen der Schnittstelle ohne Begriff. `begriffe.md` auf Englisch (Standard) oder
+Deutsch (`--sprache de`); die Schlüssel in `begriffe.json` sind in beiden Fällen gleich.
 
 `--expert-knowledge` (optional, auch bei `bridge`): Begriffe aus dem Fachwissen außerhalb des Dokuments. Exakte Treffer
 (Benennung, Abkürzung, Synonym) ergänzen einen Glossarbegriff, sonst entsteht ein eigener Begriff mit derselben ID wie

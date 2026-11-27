@@ -51,7 +51,21 @@ kanonik-pruefen --repo ../mein-projekt --sprache de      # Bericht: ./kanonik-be
 ```
 
 Optionen: `--out <Ordner>`, `--dienst name=pfad` (mehrfach) bei mehreren Diensten in einem Repository, `--streng`
-für Rückgabewert 1 bei Befunden (CI). Ein Beispiel für GitHub Actions steht im englischen [README](README.md#use-it-in-ci).
+für Rückgabewert 1 bei Befunden (CI). Im Ordner `kanonik-befunde/` stehen `befunde.md`, `befunde.json` und
+`befunde.sarif` (SARIF 2.1.0 für Code Scanning und IDEs).
+
+## In der CI (GitHub Actions)
+
+```yaml
+- uses: actions/checkout@v5
+- uses: der-weisse-schwan/kanonik-core@v0.4.0
+  with:
+    language: de          # Bericht und Anmerkungen auf Deutsch
+    fail-on: error        # error (scheitert zur Laufzeit) | warning (jeder Befund) | never
+```
+
+Jeder Befund erscheint als Anmerkung im Pull Request – am BPMN-Element bzw. an der Java-Methode –, der Bericht in der
+Zusammenfassung des Jobs und als Artefakt. Alle Eingaben: englisches [README](README.md#use-it-in-ci).
 
 ## Beispiele
 
@@ -63,7 +77,7 @@ Kreditantrag (Camunda 8, DMN, Worker in Java und Go), Bestellung (Camunda 8, Mic
 
 `kanonik-kg` liest Schnittstellen (WSDL/XSD, OpenAPI, AsyncAPI, JSON Schema) und ein Glossar (CSV, YAML, JSON) und zeigt,
 welche Begriffe die Schnittstelle wirklich enthält, welche fehlen und welche Felder keinen vereinbarten Begriff haben –
-dazu die Schnittstelle als Graph mit SHACL-Regeln. Beispiel und Bericht: [examples/bibliothek-schnittstelle](examples/bibliothek-schnittstelle/),
+dazu die Schnittstelle als Graph mit SHACL-Regeln (Bericht auf Deutsch mit `--sprache de`). Beispiel und Bericht: [examples/bibliothek-schnittstelle](examples/bibliothek-schnittstelle/),
 Einzelheiten: [kg/README.md](kg/README.md).
 
 ## Grenzen

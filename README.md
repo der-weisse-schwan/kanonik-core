@@ -71,19 +71,42 @@ with several services, `--streng` to exit with code 1 when there are findings.
 
 ## Use it in CI
 
-With `--streng` the check fails the build when model and code disagree. For GitHub Actions:
+### GitHub Actions
 
 ```yaml
-- uses: actions/setup-python@v6
-  with: {python-version: "3.12"}
-- run: pip install git+https://github.com/der-weisse-schwan/kanonik-core@v0.3.0
-- run: kanonik-pruefen --repo . --streng
-- uses: actions/upload-artifact@v6
-  if: always()
-  with: {name: kanonik-befunde, path: kanonik-befunde/}
+name: Kanonik
+on: [pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: der-weisse-schwan/kanonik-core@v0.4.0
 ```
 
-Each finding has a stable key (`schluessel` in `befunde.json`), so runs can be compared.
+Every finding appears as an annotation on the changed file in the pull request – on the BPMN element or the Java
+method –, the full report lands in the job summary and as artifact `kanonik-befunde`.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `path` | `.` | folder to check |
+| `language` | `en` | report and annotations in `en` or `de` |
+| `fail-on` | `error` | fail on findings that break at runtime (`error`), on any finding (`warning`) or `never` |
+| `services` | – | one `name=path` per line for a repository with several services |
+| `upload-sarif` | `false` | also send the findings to GitHub Code Scanning (needs `security-events: write`; private repositories need GitHub Advanced Security) |
+| `upload-report` | `true` | upload the report folder as artifact |
+
+Outputs: `findings`, `errors`, `report`, `sarif`.
+
+### Any other CI
+
+```bash
+pip install git+https://github.com/der-weisse-schwan/kanonik-core@v0.4.0
+kanonik-pruefen --repo . --streng            # exit code 1 when there are findings
+```
+
+The report folder `kanonik-befunde/` contains `befunde.md` (for people), `befunde.json` (for scripts; each finding has
+a stable key `schluessel`, so runs can be compared) and `befunde.sarif` (SARIF 2.1.0 for code scanning tools and IDEs).
 
 ## Examples
 
@@ -108,7 +131,7 @@ kanonik-kg run --wsdl examples/bibliothek-schnittstelle/dienste --codelists exam
 ```
 
 Report: [examples/bibliothek-schnittstelle/expected/glossary.md](examples/bibliothek-schnittstelle/expected/glossary.md)
-(German for now). Details: [kg/README.md](kg/README.md).
+(`--sprache de` for German). Details: [kg/README.md](kg/README.md).
 
 ## What it reads
 

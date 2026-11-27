@@ -1,0 +1,42 @@
+# Selbsttest der GitHub Action (action.yml) an den Beispielen – so, wie Nutzer sie einbinden.
+name: Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  beispiele:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Kreditantrag (Camunda 8, DMN) – nur berichten
+        id: kredit
+        uses: ./
+        with:
+          path: examples/kreditantrag
+          fail-on: never
+          upload-report: "false"
+      - name: Ausgaben prüfen
+        shell: bash
+        run: |
+          test "${{ steps.kredit.outputs.findings }}" = "4"
+          test "${{ steps.kredit.outputs.errors }}" = "3"
+          test -f "${{ steps.kredit.outputs.sarif }}"
+      - name: Urlaubsantrag (Camunda 7) – fail-on error muss scheitern
+        id: urlaub
+        continue-on-error: true
+        uses: ./
+        with:
+          path: examples/urlaubsantrag
+          language: de
+          upload-report: "false"
+      - name: Scheitern prüfen
+        shell: bash
+        run: test "${{ steps.urlaub.outcome }}" = "failure"
