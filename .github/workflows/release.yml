@@ -1,0 +1,61 @@
+# Veröffentlichung auf PyPI beim Tag v<Version> (Trusted Publishing, ohne Token).
+#
+# Einmal einrichten: auf pypi.org unter „Your projects → Publishing“ einen „pending publisher“ anlegen –
+# Projekt kanonik-core, Besitzer der-weisse-schwan, Repository kanonik-core, Workflow release.yml, Umgebung pypi;
+# im Repository unter Settings → Environments die Umgebung „pypi“ anlegen (optional mit Freigabe von Hand).
+#
+# Ablauf: Version in pyproject.toml und Zeile im CHANGELOG, Commit, dann  git tag v0.4.1 && git push origin main v0.4.1
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:          # nur bauen und prüfen (ohne Veröffentlichung)
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Tag passt zur Version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME passt nicht zu Version $v in pyproject.toml"; exit 1; }
+          grep -q "^| $v |" CHANGELOG.md || { echo "::error::keine Zeile zu $v im CHANGELOG.md"; exit 1; }
+      - name: Bauen
+        run: python -m pip install --quiet build twine && python -m build && python -m twine check --strict dist/*
+      - name: Paket in frischer Umgebung prüfen (Beispiele wie erwartet)
+        run: |
+          python -m venv /tmp/probe && /tmp/probe/bin/pip install --quiet dist/*.whl
+          for e in kreditantrag bestellung urlaubsantrag; do
+            /tmp/probe/bin/kanonik-pruefen --repo examples/$e --out /tmp/out-$e > /dev/null
+            diff /tmp/out-$e/befunde.md examples/$e/expected/findings.md
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: bauen
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/kanonik-core
+    permissions:
+      id-token: write         # Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

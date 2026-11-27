@@ -14,6 +14,8 @@ Gleiche Eingaben, gleiches Ergebnis.
 ## In 30 Sekunden
 
 ```bash
+pip install kanonik-core
+git clone https://github.com/der-weisse-schwan/kanonik-core && cd kanonik-core   # für die Beispiele
 kanonik-pruefen --repo examples/kreditantrag --sprache de
 ```
 
@@ -45,9 +47,8 @@ Code): jeder Befund ein echter Fehler, keine Fehlalarme; absichtlich eingebaute 
 ## Am eigenen Projekt
 
 ```bash
-git clone https://github.com/der-weisse-schwan/kanonik-core && cd kanonik-core
-pip install .                                            # Python 3.10 oder neuer
-kanonik-pruefen --repo ../mein-projekt --sprache de      # Bericht: ./kanonik-befunde/befunde.md (und befunde.json)
+pip install kanonik-core                                 # Python 3.10 oder neuer
+kanonik-pruefen --repo pfad/zum-projekt --sprache de     # Bericht: ./kanonik-befunde/befunde.md (und befunde.json)
 ```
 
 Optionen: `--out <Ordner>`, `--dienst name=pfad` (mehrfach) bei mehreren Diensten in einem Repository, `--streng`
@@ -58,7 +59,7 @@ für Rückgabewert 1 bei Befunden (CI). Im Ordner `kanonik-befunde/` stehen `bef
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: der-weisse-schwan/kanonik-core@v0.4.0
+- uses: der-weisse-schwan/kanonik-core@v0.4.1
   with:
     language: de          # Bericht und Anmerkungen auf Deutsch
     fail-on: error        # error (scheitert zur Laufzeit) | warning (jeder Befund) | never

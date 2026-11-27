@@ -14,6 +14,8 @@ result.
 ## See it in 30 seconds
 
 ```bash
+pip install kanonik-core
+git clone https://github.com/der-weisse-schwan/kanonik-core && cd kanonik-core   # for the examples
 kanonik-pruefen --repo examples/kreditantrag
 ```
 
@@ -36,7 +38,7 @@ kanonik-pruefen --repo examples/kreditantrag
   KreditWorker.notifyCustomer.
 ```
 
-The full report: [examples/kreditantrag/expected/findings.md](examples/kreditantrag/expected/findings.md).
+The full report: [examples/kreditantrag/expected/findings.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/kreditantrag/expected/findings.md).
 
 ## What it finds
 
@@ -56,14 +58,13 @@ The full report: [examples/kreditantrag/expected/findings.md](examples/kreditant
 
 Measured on public projects (camunda-8-examples, camunda-bpm-examples, Camunda Marketplace blueprints with code): every
 finding was a real defect, no false alarms; nearly all deliberately planted defects were found
-([details](bpmn_code/README.md)).
+([details](https://github.com/der-weisse-schwan/kanonik-core/blob/main/bpmn_code/README.md)).
 
 ## Try it on your project
 
 ```bash
-git clone https://github.com/der-weisse-schwan/kanonik-core && cd kanonik-core
-pip install .                                   # Python 3.10 or newer
-kanonik-pruefen --repo ../your-project          # report: ./kanonik-befunde/befunde.md (and befunde.json)
+pip install kanonik-core                        # Python 3.10 or newer
+kanonik-pruefen --repo path/to/your-project     # report: ./kanonik-befunde/befunde.md (and befunde.json)
 ```
 
 Options: `--sprache de` for a German report, `--out <folder>`, `--dienst name=path` (several times) for a repository
@@ -81,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: der-weisse-schwan/kanonik-core@v0.4.0
+      - uses: der-weisse-schwan/kanonik-core@v0.4.1
 ```
 
 Every finding appears as an annotation on the changed file in the pull request – on the BPMN element or the Java
@@ -101,7 +102,7 @@ Outputs: `findings`, `errors`, `report`, `sarif`.
 ### Any other CI
 
 ```bash
-pip install git+https://github.com/der-weisse-schwan/kanonik-core@v0.4.0
+pip install kanonik-core
 kanonik-pruefen --repo . --streng            # exit code 1 when there are findings
 ```
 
@@ -110,14 +111,14 @@ a stable key `schluessel`, so runs can be compared) and `befunde.sarif` (SARIF 2
 
 ## Examples
 
-Four fictitious projects with planted defects – each runs in seconds ([overview](examples/README.md)):
+Four fictitious projects with planted defects – each runs in seconds ([overview](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/README.md)):
 
 | Example | Stack | Shows |
 |---|---|---|
-| [Credit application](examples/kreditantrag/) | Camunda 8, DMN, Java and Go workers | decisions checked against process and code |
-| [Online order](examples/bestellung/) | Camunda 8, Spring Boot microservices | the full range of checks |
-| [Leave request](examples/urlaubsantrag/) | Camunda 7, Spring delegates | Camunda 7 support |
-| [Library interface](examples/bibliothek-schnittstelle/) | WSDL/XSD, code lists, glossary | which glossary terms the interface really contains |
+| [Credit application](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/kreditantrag/) | Camunda 8, DMN, Java and Go workers | decisions checked against process and code |
+| [Online order](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/bestellung/) | Camunda 8, Spring Boot microservices | the full range of checks |
+| [Leave request](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/urlaubsantrag/) | Camunda 7, Spring delegates | Camunda 7 support |
+| [Library interface](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/bibliothek-schnittstelle/) | WSDL/XSD, code lists, glossary | which glossary terms the interface really contains |
 
 ## The second tool: glossary ↔ interface
 
@@ -130,8 +131,8 @@ kanonik-kg run --wsdl examples/bibliothek-schnittstelle/dienste --codelists exam
                --glossar examples/bibliothek-schnittstelle/glossar.csv --out out/
 ```
 
-Report: [examples/bibliothek-schnittstelle/expected/glossary.md](examples/bibliothek-schnittstelle/expected/glossary.md)
-(`--sprache de` for German). Details: [kg/README.md](kg/README.md).
+Report: [examples/bibliothek-schnittstelle/expected/glossary.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/examples/bibliothek-schnittstelle/expected/glossary.md)
+(`--sprache de` for German). Details: [kg/README.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/kg/README.md).
 
 ## What it reads
 
@@ -163,9 +164,9 @@ where, and what is missing.
 
 ## More
 
-- Technical reference: [bpmn_code/README.md](bpmn_code/README.md) (rules, readers, measurement),
-  [kg/README.md](kg/README.md) (interfaces, glossary, graph)
-- [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [NOTICE](NOTICE)
-- Deutsch: [README.de.md](README.de.md)
+- Technical reference: [bpmn_code/README.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/bpmn_code/README.md) (rules, readers, measurement),
+  [kg/README.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/kg/README.md) (interfaces, glossary, graph)
+- [CHANGELOG.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/CHANGELOG.md) · [CONTRIBUTING.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/CONTRIBUTING.md) · [SECURITY.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/SECURITY.md) · [NOTICE](https://github.com/der-weisse-schwan/kanonik-core/blob/main/NOTICE)
+- Deutsch: [README.de.md](https://github.com/der-weisse-schwan/kanonik-core/blob/main/README.de.md)
 
-License: Apache-2.0 ([LICENSE](LICENSE)).
+License: Apache-2.0 ([LICENSE](https://github.com/der-weisse-schwan/kanonik-core/blob/main/LICENSE)).

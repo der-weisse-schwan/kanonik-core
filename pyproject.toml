@@ -2,13 +2,13 @@
 # BPMN, Java-Code und Schnittstellen (WSDL/XSD, OpenAPI, AsyncAPI, JSON Schema) einlesen.
 # Eigene Versionsnummer (SemVer), unabhängig von kanonik. Lizenz: Apache-2.0 (Entscheidung 26.11.2026).
 #
-#   pip install .                    bzw. in Kanonik: uv sync (Quelle ../kanonik-core)
+#   pip install kanonik-core         bzw. in Kanonik: uv sync (Quelle ../kanonik-core)
 #   kanonik-pruefen --repo ../mein-projekt [--sprache de] [--streng]
 #   kanonik-kg run --api openapi.yaml --glossar glossar.csv --out out/
 
 [project]
 name = "kanonik-core"
-version = "0.4.0"
+version = "0.4.1"
 description = "Find where BPMN/DMN models and code disagree (Camunda 7 and 8) – deterministic, local, CI-ready; map interface fields to a glossary"
 keywords = ["bpmn", "dmn", "camunda", "zeebe", "static-analysis", "process-automation", "glossary", "wsdl", "openapi", "shacl"]
 classifiers = [

@@ -37,6 +37,13 @@ git commit -s -m "Describe the change"
 This adds a line `Signed-off-by: Your Name <you@example.org>` to the commit message. Pull requests without sign-off
 cannot be merged.
 
+## Releases (maintainers)
+
+1. Version in `pyproject.toml`, line in `CHANGELOG.md`, commit.
+2. `git tag v<version> && git push origin main v<version>` – the workflow `release.yml` checks that tag, version and
+   changelog match, builds, tests the package in a fresh environment and publishes it to PyPI (Trusted Publishing).
+3. On GitHub: create a release from the tag; tick “Publish this Action to the GitHub Marketplace”.
+
 ## Conduct
 
 Be respectful and constructive. Reports of unacceptable behaviour go to the maintainers (see `SECURITY.md` for the
