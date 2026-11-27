@@ -1,0 +1,1 @@
+Erfundenes Beispiel einer Bibliothek für die Tests von kg.

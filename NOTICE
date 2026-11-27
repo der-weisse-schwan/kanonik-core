@@ -1,0 +1,28 @@
+Kanonik Core (kanonik-core)
+Copyright (c) 2026 Mykhaylo Khazanovych
+
+Lizenziert unter der Apache License, Version 2.0 (Apache-2.0), siehe LICENSE.
+
+Dieses Paket enthält keinen fremden Quellcode. Es nutzt zur Laufzeit folgende Pakete, die getrennt installiert werden.
+Lizenzbericht: Paketmetadaten einer frischen Installation (pip install -e ".[test]", Python 3.13 und 3.10),
+geprüft am 26.11.2026 – alle Lizenzen sind mit Apache-2.0 vereinbar (keine Copyleft-Lizenz).
+
+  Laufzeit (direkt)
+    rdflib          7.6     BSD-3-Clause                https://github.com/RDFLib/rdflib
+    RapidFuzz       3.14    MIT                         https://github.com/rapidfuzz/RapidFuzz
+    scikit-learn    1.9     BSD-3-Clause                https://github.com/scikit-learn/scikit-learn
+    neo4j (Treiber) 6.4     Apache-2.0 AND Python-2.0   https://github.com/neo4j/neo4j-python-driver
+    PyYAML          6.0     MIT                         https://github.com/yaml/pyyaml
+  Laufzeit (indirekt)
+    numpy           BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;  scipy BSD-3-Clause;  joblib BSD-3-Clause;
+    threadpoolctl   BSD-3-Clause;  pyparsing MIT;  html5rdf MIT;  pytz MIT;  narwhals MIT
+
+  nur für Tests (Extra "test")
+    pytest          MIT                         https://github.com/pytest-dev/pytest
+    pyshacl         Apache-2.0                  https://github.com/RDFLib/pySHACL
+    regex           Apache-2.0 AND CNRI-Python  https://github.com/mrabarnett/mrab-regex
+    rstr            BSD-3-Clause                https://github.com/leapfrogonline/rstr
+    indirekt: owlrl W3C-20150513, prettytable BSD-3-Clause, packaging Apache-2.0 OR BSD-2-Clause, pluggy MIT,
+              iniconfig MIT, Pygments BSD-2-Clause, wcwidth MIT
+
+Die Beispielprojekte in den Testordnern (bpmn_code/tests/beispiel, kg/tests/beispiel_wsdl, kg/tests) sind erfunden.

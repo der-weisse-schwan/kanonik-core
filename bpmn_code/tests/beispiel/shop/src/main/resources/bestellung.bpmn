@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Def" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="bestellung" name="Bestellung" isExecutable="true">
+    <bpmn:startEvent id="Start" name="Bestellung eingegangen"/>
+    <bpmn:serviceTask id="Bezahlen" name="Charge card">
+      <bpmn:extensionElements><zeebe:taskDefinition type="charge-card"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="WarteZahlung" name="Payment received">
+      <bpmn:messageEventDefinition messageRef="M_Payment"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="G" name="Bezahlt?"/>
+    <bpmn:serviceTask id="Rechnung" name="Send receipt">
+      <bpmn:extensionElements><zeebe:taskDefinition type="send-invoice"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Versand" name="Ship goods">
+      <bpmn:extensionElements><zeebe:taskDefinition type="ship-goods"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Gutschrift" name="Credit customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="noop"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="Nacharbeit" name="Nacharbeit">
+      <bpmn:serviceTask id="Archiv" name="Archive order">
+        <bpmn:extensionElements><zeebe:taskDefinition type="archive-order"/></bpmn:extensionElements>
+      </bpmn:serviceTask>
+    </bpmn:subProcess>
+    <bpmn:endEvent id="Ende"/>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Bezahlen"/>
+    <bpmn:sequenceFlow id="F2" sourceRef="Bezahlen" targetRef="WarteZahlung"/>
+    <bpmn:sequenceFlow id="F3" sourceRef="WarteZahlung" targetRef="G"/>
+    <bpmn:sequenceFlow id="F4" sourceRef="G" targetRef="Rechnung"><bpmn:conditionExpression>=true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F5" sourceRef="G" targetRef="Gutschrift"><bpmn:conditionExpression>=false</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F6" sourceRef="Rechnung" targetRef="Versand"/>
+    <bpmn:sequenceFlow id="F7" sourceRef="Versand" targetRef="Nacharbeit"/>
+    <bpmn:sequenceFlow id="F8" sourceRef="Gutschrift" targetRef="Nacharbeit"/>
+    <bpmn:sequenceFlow id="F9" sourceRef="Nacharbeit" targetRef="Ende"/>
+    <bpmn:textAnnotation id="A1"><bpmn:text>Does nothing in this example</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="AS1" sourceRef="Gutschrift" targetRef="A1"/>
+  </bpmn:process>
+  <bpmn:message id="M_Payment" name="PaymentReceived"><bpmn:extensionElements><zeebe:subscription correlationKey="=orderId"/></bpmn:extensionElements></bpmn:message>
+</bpmn:definitions>
