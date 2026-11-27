@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erfundenes Beispiel (offener Kern): Kreditantrag mit Entscheidungstabellen (DMN). Absichtlich eingebaute Fehler:
+     Entscheidung „konditionen“ gibt es in keiner DMN-Datei; Job „notify-customer“ hat nur einen abgeschalteten Worker. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="DefKredit" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="kreditantrag" name="Kreditantrag" isExecutable="true">
+    <bpmn:extensionElements>
+      <zeebe:executionListeners><zeebe:executionListener eventType="end" type="audit-log"/></zeebe:executionListeners>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Start" name="Antrag eingegangen"/>
+    <bpmn:serviceTask id="Score" name="Bonität ermitteln">
+      <bpmn:extensionElements><zeebe:taskDefinition type="credit-score"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Risiko" name="Risiko bewerten">
+      <bpmn:extensionElements><zeebe:calledDecision decisionId="risiko" resultVariable="risiko"/></bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="G" name="Risiko hoch?" default="F_ok"/>
+    <bpmn:serviceTask id="Ablehnen" name="Antrag ablehnen">
+      <bpmn:extensionElements><zeebe:taskDefinition type="rejectApplication"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Konditionen" name="Konditionen festlegen">
+      <bpmn:extensionElements><zeebe:calledDecision decisionId="konditionen" resultVariable="zinssatz"/></bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:serviceTask id="Genehmigen" name="Antrag genehmigen">
+      <bpmn:extensionElements><zeebe:taskDefinition type="approve-application"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Schufa" name="Auskunft einholen" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2">
+      <bpmn:extensionElements><zeebe:taskDefinition type="io.camunda:http-json:1"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Benachrichtigen" name="Kunden benachrichtigen">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notify-customer"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Archivieren" name="Antrag archivieren">
+      <bpmn:extensionElements><zeebe:taskDefinition type="archive-application"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Ende"/>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Score"/>
+    <bpmn:sequenceFlow id="F2" sourceRef="Score" targetRef="Schufa"/>
+    <bpmn:sequenceFlow id="F2b" sourceRef="Schufa" targetRef="Risiko"/>
+    <bpmn:sequenceFlow id="F3" sourceRef="Risiko" targetRef="G"/>
+    <bpmn:sequenceFlow id="F_hoch" sourceRef="G" targetRef="Ablehnen"><bpmn:conditionExpression>=risiko = "hoch"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_ok" sourceRef="G" targetRef="Konditionen"/>
+    <bpmn:sequenceFlow id="F4" sourceRef="Konditionen" targetRef="Genehmigen"/>
+    <bpmn:sequenceFlow id="F5" sourceRef="Genehmigen" targetRef="Benachrichtigen"/>
+    <bpmn:sequenceFlow id="F6" sourceRef="Ablehnen" targetRef="Benachrichtigen"/>
+    <bpmn:sequenceFlow id="F7" sourceRef="Benachrichtigen" targetRef="Archivieren"/>
+    <bpmn:sequenceFlow id="F8" sourceRef="Archivieren" targetRef="Ende"/>
+  </bpmn:process>
+</bpmn:definitions>

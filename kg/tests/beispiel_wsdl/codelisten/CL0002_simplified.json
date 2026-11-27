@@ -1,0 +1,122 @@
+[
+ {
+  "row": 1,
+  "column": 1,
+  "leaves": [
+   "Codeliste"
+  ]
+ },
+ {
+  "row": 2,
+  "column": 1,
+  "leaves": [
+   "Nummer",
+   "CL0002"
+  ]
+ },
+ {
+  "row": 2,
+  "column": 2,
+  "leaves": [
+   "Name"
+  ]
+ },
+ {
+  "row": 2,
+  "column": 3,
+  "leaves": [
+   "Mahnstufe"
+  ]
+ },
+ {
+  "row": 3,
+  "column": 1,
+  "leaves": [
+   "Bemerkung"
+  ]
+ },
+ {
+  "row": 3,
+  "column": 2,
+  "leaves": [
+   "Verfahrensbereich: Ausleihe"
+  ]
+ },
+ {
+  "row": 5,
+  "column": 1,
+  "leaves": [
+   "Code"
+  ]
+ },
+ {
+  "row": 5,
+  "column": 2,
+  "leaves": [
+   "Qualifikator"
+  ]
+ },
+ {
+  "row": 5,
+  "column": 3,
+  "leaves": [
+   "Bedeutung"
+  ]
+ },
+ {
+  "row": 5,
+  "column": 4,
+  "leaves": [
+   "Bemerkung"
+  ]
+ },
+ {
+  "row": 5,
+  "column": 5,
+  "leaves": [
+   "ÄKZ"
+  ]
+ },
+ {
+  "row": 6,
+  "column": 1,
+  "leaves": [
+   "1"
+  ]
+ },
+ {
+  "row": 6,
+  "column": 3,
+  "leaves": [
+   "Erinnerung"
+  ]
+ },
+ {
+  "row": 7,
+  "column": 1,
+  "leaves": [
+   "2"
+  ]
+ },
+ {
+  "row": 7,
+  "column": 3,
+  "leaves": [
+   "Erste Mahnung"
+  ]
+ },
+ {
+  "row": 8,
+  "column": 1,
+  "leaves": [
+   "3"
+  ]
+ },
+ {
+  "row": 8,
+  "column": 3,
+  "leaves": [
+   "Letzte Mahnung"
+  ]
+ }
+]

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erfundenes Beispiel: Risiko aus Bonität und Betrag; Eingabe „antragsBetrag“ (Schreibfehler, der Worker schreibt
+     „antragBetrag“), Entscheidung „sonderfall“ ruft niemand auf, „betragsklasse“ wird von „risiko“ benötigt. -->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="DefRisiko" name="Risiko" namespace="http://beispiel.de/dmn">
+  <decision id="risiko" name="Risiko bewerten">
+    <informationRequirement id="IR1"><requiredDecision href="#betragsklasse"/></informationRequirement>
+    <decisionTable id="T_risiko" hitPolicy="FIRST">
+      <input id="I1" label="Bonität"><inputExpression id="E1" typeRef="number"><text>creditScore</text></inputExpression></input>
+      <input id="I2" label="Betragsklasse"><inputExpression id="E2" typeRef="string"><text>betragsklasse</text></inputExpression></input>
+      <output id="O1" name="risiko" typeRef="string"/>
+      <rule id="R1"><inputEntry><text>&lt; 400</text></inputEntry><inputEntry><text>-</text></inputEntry><outputEntry><text>"hoch"</text></outputEntry></rule>
+      <rule id="R2"><inputEntry><text>-</text></inputEntry><inputEntry><text>"groß"</text></inputEntry><outputEntry><text>"mittel"</text></outputEntry></rule>
+      <rule id="R3"><inputEntry><text>-</text></inputEntry><inputEntry><text>-</text></inputEntry><outputEntry><text>"niedrig"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+  <decision id="betragsklasse" name="Betragsklasse">
+    <decisionTable id="T_klasse">
+      <input id="I3" label="Betrag"><inputExpression id="E3" typeRef="number"><text>antragsBetrag</text></inputExpression></input>
+      <output id="O2" name="betragsklasse" typeRef="string"/>
+      <rule id="R4"><inputEntry><text>&gt; 50000</text></inputEntry><outputEntry><text>"groß"</text></outputEntry></rule>
+      <rule id="R5"><inputEntry><text>&lt;= 50000</text></inputEntry><outputEntry><text>"klein"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+  <decision id="sonderfall" name="Sonderfall prüfen">
+    <decisionTable id="T_sonder">
+      <input id="I4" label="Kunde seit"><inputExpression id="E4" typeRef="number"><text>kundeSeitJahren</text></inputExpression></input>
+      <output id="O3" name="sonderfall" typeRef="boolean"/>
+      <rule id="R6"><inputEntry><text>&gt;= 10</text></inputEntry><outputEntry><text>true</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

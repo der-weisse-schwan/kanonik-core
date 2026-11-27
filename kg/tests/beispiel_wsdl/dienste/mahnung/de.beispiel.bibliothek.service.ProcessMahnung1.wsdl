@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erfundenes Beispiel (Bibliothek) für die Tests von kg – keine echte Schnittstelle. -->
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:beispiel:bibliothek:ProcessMahnung1" xmlns:ext="urn:beispiel:bibliothek:nachricht" targetNamespace="urn:beispiel:bibliothek:ProcessMahnung1">
+<wsdl:documentation>Die Bibliothek mahnt überfällige Medien beim Leser an.<artefaktVersion>1.0.0</artefaktVersion></wsdl:documentation>
+<wsdl:types><xs:schema targetNamespace="urn:beispiel:bibliothek:ProcessMahnung1"><xs:import namespace="urn:beispiel:bibliothek:nachricht" schemaLocation="BIBMAH.xsd"/><xs:complexType name="emptyType"/><xs:element name="mahnungZustellen"><xs:complexType><xs:sequence><xs:element ref="ext:BIBMAH"/></xs:sequence></xs:complexType></xs:element><xs:element name="mahnungZustellenResponse" type="tns:emptyType"/></xs:schema></wsdl:types>
+<wsdl:message name="mahnungZustellenRequest"><wsdl:part name="p" element="tns:mahnungZustellen"/></wsdl:message><wsdl:message name="mahnungZustellenResponse"><wsdl:part name="p" element="tns:mahnungZustellenResponse"/></wsdl:message>
+<wsdl:portType name="ProcessMahnung1PortType"><wsdl:operation name="mahnungZustellen"><wsdl:documentation><fireAndForgetMEP/></wsdl:documentation><wsdl:input message="tns:mahnungZustellenRequest"/><wsdl:output message="tns:mahnungZustellenResponse"/></wsdl:operation></wsdl:portType>
+<wsdl:binding name="ProcessMahnung1Binding" type="tns:ProcessMahnung1PortType"><soap:binding transport="http://schemas.xmlsoap.org/soap/http"/><wsdl:operation name="mahnungZustellen"><soap:operation soapAction="urn:beispiel:mahnungZustellen"/></wsdl:operation></wsdl:binding>
+<wsdl:service name="ProcessMahnung1Service"><wsdl:port name="ProcessMahnung1Port" binding="tns:ProcessMahnung1Binding"><soap:address location="https://bibliothek.example/ProcessMahnung1"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

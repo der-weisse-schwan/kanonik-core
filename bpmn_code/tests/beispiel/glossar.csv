@@ -1,0 +1,7 @@
+Begriff;Englisch;Synonyme;Abkürzungen;Definition
+Bestellnummer;Order ID;;;Kennung einer Bestellung
+Kunde;Customer;Käufer;;Person, die bestellt
+Kundennummer;Customer ID;;;Kennung eines Kunden
+Betrag;Amount;;;Summe in Euro
+Rechnung;Invoice;;;Beleg über die Zahlung
+Lieferschein;Delivery note;;;nicht in der Schnittstelle
