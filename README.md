@@ -1,5 +1,10 @@
 # Kanonik Core
 
+[![PyPI](https://img.shields.io/pypi/v/kanonik-core)](https://pypi.org/project/kanonik-core/)
+[![Python](https://img.shields.io/pypi/pyversions/kanonik-core)](https://pypi.org/project/kanonik-core/)
+[![CI](https://github.com/der-weisse-schwan/kanonik-core/actions/workflows/ci.yml/badge.svg)](https://github.com/der-weisse-schwan/kanonik-core/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/der-weisse-schwan/kanonik-core/blob/main/LICENSE)
+
 **Find the places where your BPMN models and your code no longer agree – before production does.**
 
 A job type with a typo. A worker that was switched off and never switched on again. A decision table the process
@@ -82,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: der-weisse-schwan/kanonik-core@v0.4.2
+      - uses: der-weisse-schwan/kanonik-core@v0.4.3
 ```
 
 Every finding appears as an annotation on the changed file in the pull request – on the BPMN element or the Java

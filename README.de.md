@@ -1,5 +1,10 @@
 # Kanonik Core
 
+[![PyPI](https://img.shields.io/pypi/v/kanonik-core)](https://pypi.org/project/kanonik-core/)
+[![Python](https://img.shields.io/pypi/pyversions/kanonik-core)](https://pypi.org/project/kanonik-core/)
+[![CI](https://github.com/der-weisse-schwan/kanonik-core/actions/workflows/ci.yml/badge.svg)](https://github.com/der-weisse-schwan/kanonik-core/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/der-weisse-schwan/kanonik-core/blob/main/LICENSE)
+
 **Findet die Stellen, an denen BPMN-Modelle und Code nicht mehr zusammenpassen – bevor es der Betrieb tut.**
 
 Ein Job-Typ mit Schreibfehler. Ein Worker, der abgeschaltet und nie wieder eingeschaltet wurde. Eine Entscheidungstabelle,
@@ -59,7 +64,7 @@ für Rückgabewert 1 bei Befunden (CI). Im Ordner `kanonik-befunde/` stehen `bef
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: der-weisse-schwan/kanonik-core@v0.4.2
+- uses: der-weisse-schwan/kanonik-core@v0.4.3
   with:
     language: de          # Bericht und Anmerkungen auf Deutsch
     fail-on: error        # error (scheitert zur Laufzeit) | warning (jeder Befund) | never
