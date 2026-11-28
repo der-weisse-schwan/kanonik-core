@@ -11,11 +11,13 @@ geprüft am 26.11.2026 – alle Lizenzen sind mit Apache-2.0 vereinbar (keine Co
     rdflib          7.6     BSD-3-Clause                https://github.com/RDFLib/rdflib
     RapidFuzz       3.14    MIT                         https://github.com/rapidfuzz/RapidFuzz
     scikit-learn    1.9     BSD-3-Clause                https://github.com/scikit-learn/scikit-learn
-    neo4j (Treiber) 6.4     Apache-2.0 AND Python-2.0   https://github.com/neo4j/neo4j-python-driver
     PyYAML          6.0     MIT                         https://github.com/yaml/pyyaml
   Laufzeit (indirekt)
     numpy           BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;  scipy BSD-3-Clause;  joblib BSD-3-Clause;
     threadpoolctl   BSD-3-Clause;  pyparsing MIT;  html5rdf MIT;  pytz MIT;  narwhals MIT
+
+  optional (Extra neo4j, nur für kanonik-kg --neo4j-uri)
+    neo4j (Treiber) 6.4     Apache-2.0 AND Python-2.0   https://github.com/neo4j/neo4j-python-driver
 
   nur für Tests (Extra "test")
     pytest          MIT                         https://github.com/pytest-dev/pytest

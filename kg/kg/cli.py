@@ -78,6 +78,12 @@ def main(argv=None):
                      ("titel_trenner", "KG_TITEL_TRENNER")):
         if getattr(a, opt, None):
             os.environ[var] = getattr(a, opt)
+    if a.neo4j_uri:                              # Treiber ist optional: vor dem Lauf prüfen, nicht erst am Ende
+        try:
+            import neo4j  # noqa: F401
+        except ImportError:
+            from .graph import NEO4J_HINWEIS
+            ap.error(NEO4J_HINWEIS)
     from .pipeline import Config, run
     if a.cmd == "bridge":
         from .bridge import propose, write
@@ -85,7 +91,8 @@ def main(argv=None):
         write(links, a.kg_out / "bridge")
         print(f"{len(links)} Vorschläge -> {a.kg_out / 'bridge'}")
         if a.neo4j_uri:
-            from neo4j import GraphDatabase
+            from .graph import neo4j_treiber
+            GraphDatabase = neo4j_treiber()
             text = "\n".join(l for l in (a.kg_out / "bridge" / "bridge.cypher").read_text(encoding="utf-8").splitlines()
                              if not l.lstrip().startswith("//"))
             stmts = [x for x in text.split(";\n") if x.strip()]

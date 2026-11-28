@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: der-weisse-schwan/kanonik-core@v0.4.1
+      - uses: der-weisse-schwan/kanonik-core@v0.4.2
 ```
 
 Every finding appears as an annotation on the changed file in the pull request – on the BPMN element or the Java
@@ -124,7 +124,8 @@ Four fictitious projects with planted defects – each runs in seconds ([overvie
 
 Business and IT often use different words for the same thing. `kanonik-kg` reads your interfaces (WSDL/XSD, OpenAPI,
 AsyncAPI, JSON Schema) and your glossary (CSV, YAML or JSON) and shows which terms the interface really contains,
-which terms are missing and which fields have no agreed term – plus the interface as a graph with SHACL shapes.
+which terms are missing and which fields have no agreed term – plus the interface as a graph with SHACL shapes. The graph is written as CSV and Cypher; to load it straight into Neo4j
+(`--neo4j-uri`), install the driver with `pip install "kanonik-core[neo4j]"`.
 
 ```bash
 kanonik-kg run --wsdl examples/bibliothek-schnittstelle/dienste --codelists examples/bibliothek-schnittstelle/codelisten \

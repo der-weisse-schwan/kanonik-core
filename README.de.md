@@ -59,7 +59,7 @@ für Rückgabewert 1 bei Befunden (CI). Im Ordner `kanonik-befunde/` stehen `bef
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: der-weisse-schwan/kanonik-core@v0.4.1
+- uses: der-weisse-schwan/kanonik-core@v0.4.2
   with:
     language: de          # Bericht und Anmerkungen auf Deutsch
     fail-on: error        # error (scheitert zur Laufzeit) | warning (jeder Befund) | never
@@ -78,7 +78,8 @@ Kreditantrag (Camunda 8, DMN, Worker in Java und Go), Bestellung (Camunda 8, Mic
 
 `kanonik-kg` liest Schnittstellen (WSDL/XSD, OpenAPI, AsyncAPI, JSON Schema) und ein Glossar (CSV, YAML, JSON) und zeigt,
 welche Begriffe die Schnittstelle wirklich enthält, welche fehlen und welche Felder keinen vereinbarten Begriff haben –
-dazu die Schnittstelle als Graph mit SHACL-Regeln (Bericht auf Deutsch mit `--sprache de`). Beispiel und Bericht: [examples/bibliothek-schnittstelle](examples/bibliothek-schnittstelle/),
+dazu die Schnittstelle als Graph mit SHACL-Regeln (Bericht auf Deutsch mit `--sprache de`). Direkt nach Neo4j laden (`--neo4j-uri`) braucht den Treiber:
+`pip install "kanonik-core[neo4j]"`. Beispiel und Bericht: [examples/bibliothek-schnittstelle](examples/bibliothek-schnittstelle/),
 Einzelheiten: [kg/README.md](kg/README.md).
 
 ## Grenzen

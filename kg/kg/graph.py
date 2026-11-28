@@ -187,7 +187,7 @@ class GraphBuilder:
 
     # ----------------------------------------------------------- Direktladen
     def load(self, uri: str, user: str, password: str, database: str | None = None, batch: int = 2000):
-        from neo4j import GraphDatabase
+        GraphDatabase = neo4j_treiber()
         drv = GraphDatabase.driver(uri, auth=(user, password))
         with drv.session(database=database) as s:
             for c in self._constraints():
@@ -283,3 +283,15 @@ def _clean(d: dict) -> dict:
             v = json.dumps(v, ensure_ascii=False)
         out[k] = v
     return out
+
+
+NEO4J_HINWEIS = 'Laden nach Neo4j braucht den Treiber (optional): pip install "kanonik-core[neo4j]"'
+
+
+def neo4j_treiber():
+    """GraphDatabase aus dem Neo4j-Treiber; der Treiber ist eine optionale Abhängigkeit (Extra neo4j)."""
+    try:
+        from neo4j import GraphDatabase
+    except ImportError as e:
+        raise RuntimeError(NEO4J_HINWEIS) from e
+    return GraphDatabase

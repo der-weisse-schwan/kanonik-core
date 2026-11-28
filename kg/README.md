@@ -16,7 +16,7 @@ Zwei Schritte:
 ## Aufruf
 
 ```bash
-pip install -e .            # rdflib, rapidfuzz, scikit-learn, neo4j   (in Kanonik: uv sync im Projektordner)
+pip install -e .            # rdflib, rapidfuzz, scikit-learn; mit ".[neo4j]" auch der Neo4j-Treiber (in Kanonik: uv sync)
 
 # Glossar ↔ OpenAPI/AsyncAPI (ohne Fachdokument)
 kanonik-kg run --api openapi.yaml asyncapi.yaml --glossar glossar.csv --out out/
@@ -142,7 +142,7 @@ tragen `docling_refs`; damit lassen sie sich an die `DocumentPart`-Knoten aus de
 von `load.cypher`). Beispielabfragen stehen in `queries.cypher`.
 
 Neo4j laden: CSVs nach `<NEO4J_HOME>/import/kg/` kopieren und `cypher-shell -f out/neo4j/load.cypher` ausführen, oder
-direkt mit `--neo4j-uri`.
+direkt mit `--neo4j-uri` (braucht den Treiber: `pip install "kanonik-core[neo4j]"`).
 
 ## SHACL
 
