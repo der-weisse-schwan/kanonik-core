@@ -1,0 +1,116 @@
+# Regeln für die Lizenzen der Abhängigkeiten von kanonik-core (tools/lizenzen_pruefen.py mit dem ScanCode Toolkit;
+# Workflow .github/workflows/lizenzen.yml). Kein Rechtsrat: hier steht, was entschieden ist.
+#
+# Muster wie bei Dateinamen (* ? []), Groß-/Kleinschreibung egal; die Namen sind SPDX-Kennungen bzw. LicenseRef-scancode-…
+# Reihenfolge der Prüfung: ignorieren, erlaubt, pruefen, verboten – sonst „unbekannt“ (lässt den Lauf scheitern).
+# Ausdrücke: AND gilt das Strengste, OR das Mildeste (man darf wählen).
+
+# Diese Extras installiert der Workflow vor dem Scan (das, was Nutzer installieren können, und die Testwerkzeuge)
+extras: [neo4j, test]
+
+# eigene Pakete – nicht prüfen
+eigene: [kanonik-core]
+
+# mit Apache-2.0 vereinbar (permissiv)
+erlaubt:
+  - MIT
+  - MIT-0
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - BSD-3-Clause-Open-MPI
+  - 0BSD
+  - ISC
+  - Apache-2.0
+  - PSF-2.0
+  - Python-2.0
+  - Python-2.0.1
+  - CNRI-Python
+  - Zlib
+  - CC0-1.0
+  - Unlicense
+  - W3C
+  - W3C-20150513
+  - NCSA
+  - HPND
+  - HPND-*
+  - ZPL-2.1
+  - BSL-1.0
+  - Unicode-3.0
+  - Unicode-DFS-2016
+  - MIT-*
+  - X11
+  - TCL
+  - NTP
+  - SunPro
+  - IJG
+  - FTL
+  - Libpng
+  - libpng-*
+  - libtiff
+  - bzip2-*
+  - OpenSSL
+  - OpenSSL-standalone
+  - SSLeay-standalone
+  - curl
+  - LLVM-exception
+  - Autoconf-exception-*
+  - LicenseRef-scancode-public-domain*
+  - LicenseRef-scancode-other-permissive
+  - LicenseRef-scancode-secret-labs-2011
+  - LicenseRef-scancode-x11-*
+  - LicenseRef-scancode-xfree86-*
+  - LicenseRef-scancode-ijg-*
+  - LicenseRef-scancode-unicode*
+  - LicenseRef-scancode-boost-original
+  - LicenseRef-scancode-musl-exception
+  - LicenseRef-scancode-protobuf
+  - LicenseRef-scancode-adi-bsd
+  - LicenseRef-scancode-issl-2022
+  - LicenseRef-scancode-python-cwi
+  # Laufzeitbibliothek mit Ausnahme (z. B. libgfortran in numpy/scipy): erlaubt die Weitergabe ohne Copyleft
+  - GPL-3.0-or-later WITH GCC-exception-3.1
+  - GPL-3.0-only WITH GCC-exception-3.1
+  - GPL-2.0-or-later WITH Classpath-exception-2.0
+  - GPL-2.0-only WITH Classpath-exception-2.0
+  - GPL-* WITH Autoconf-exception-*          # Skripte des Builds, Ausnahme erlaubt beliebige Weitergabe
+  - GCC-exception-3.1
+
+# schwaches Copyleft bzw. nicht erkannte freie Lizenz: Warnung, im Bericht prüfen
+pruefen:
+  - LGPL-*
+  - MPL-*
+  - EPL-*
+  - CDDL-*
+  - CC-BY-*
+  - LicenseRef-scancode-free-unknown
+  - LicenseRef-scancode-other-copyleft
+
+# starkes Copyleft, Netzklausel, nicht-freie Lizenzen
+verboten:
+  - GPL-*
+  - AGPL-*
+  - SSPL-*
+  - EUPL-*
+  - OSL-*
+  - CC-BY-NC*
+  - CC-BY-ND*
+  - LicenseRef-scancode-proprietary*
+  - LicenseRef-scancode-commercial*
+  - LicenseRef-scancode-nvidia-*
+
+# Verweise ohne eigene Aussage („siehe LICENSE“) – die Lizenzdateien entscheiden
+ignorieren:
+  - LicenseRef-scancode-unknown-license-reference
+  - LicenseRef-scancode-warranty-disclaimer
+
+# Ausnahmen je Paket: grund (Pflicht), bestaetigt (true erst nach Prüfung, sonst Warnung), lizenzen (nur diese gelten als
+# erlaubt; ohne: das ganze Paket)
+ausnahmen:
+  numpy:
+    grund: "Lizenzdatei listet gebündelte Laufzeitbibliotheken (libgfortran: GPL-3.0 mit GCC-Ausnahme; ScanCode erkennt Teile davon als GPL-3.0 ohne Ausnahme)"
+    lizenzen: [GPL-3.0-only, GPL-3.0-or-later]
+    bestaetigt: false
+  scipy:
+    grund: "Lizenzdatei listet gebündelte Laufzeitbibliotheken (libgfortran: GPL-3.0 mit GCC-Ausnahme, LGPL-Teile); ScanCode erkennt Teile davon als GPL-3.0 ohne Ausnahme"
+    lizenzen: [GPL-3.0-only, GPL-3.0-or-later, LGPL-2.1-or-later, LGPL-2.0-or-later, LGPL-2.1-only]
+    bestaetigt: false

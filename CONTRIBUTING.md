@@ -25,6 +25,18 @@ the documentation.
 5. Changed a rule or a report text? Regenerate the expected reports of the examples (`python examples/aktualisieren.py`)
    and commit them; a new rule deserves a planted defect in one of the examples.
 
+## New dependencies
+
+Every dependency must have a license compatible with Apache-2.0. The workflow `lizenzen.yml` scans all installed
+packages with the [ScanCode Toolkit](https://github.com/aboutcode-org/scancode-toolkit) against the rules in
+`tools/lizenz_regeln.yaml` (allowed, to review, forbidden; exceptions per package with a reason) and fails on forbidden
+or unknown licenses. Add the package to the license report in `NOTICE`. Locally:
+
+```bash
+pipx install scancode-toolkit-mini==33.0.0
+python tools/lizenzen_pruefen.py --regeln tools/lizenz_regeln.yaml --notice NOTICE --bericht lizenz-bericht
+```
+
 ## Developer Certificate of Origin
 
 Contributions are accepted under the Apache License 2.0. By signing off your commits you certify the

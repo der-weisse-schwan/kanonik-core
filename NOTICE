@@ -14,7 +14,7 @@ geprüft am 26.11.2026 – alle Lizenzen sind mit Apache-2.0 vereinbar (keine Co
     PyYAML          6.0     MIT                         https://github.com/yaml/pyyaml
   Laufzeit (indirekt)
     numpy           BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;  scipy BSD-3-Clause;  joblib BSD-3-Clause;
-    threadpoolctl   BSD-3-Clause;  pyparsing MIT;  html5rdf MIT;  pytz MIT;  narwhals MIT
+    threadpoolctl   BSD-3-Clause;  pyparsing MIT;  html5rdf MIT;  pytz MIT;  narwhals MIT;  cloudpickle BSD-3-Clause
 
   optional (Extra neo4j, nur für kanonik-kg --neo4j-uri)
     neo4j (Treiber) 6.4     Apache-2.0 AND Python-2.0   https://github.com/neo4j/neo4j-python-driver

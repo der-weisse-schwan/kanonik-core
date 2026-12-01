@@ -8,7 +8,7 @@
 
 [project]
 name = "kanonik-core"
-version = "0.4.3"
+version = "0.4.4"
 description = "Find where BPMN/DMN models and code disagree (Camunda 7 and 8) – deterministic, local, CI-ready; map interface fields to a glossary"
 keywords = ["bpmn", "dmn", "camunda", "zeebe", "static-analysis", "process-automation", "glossary", "wsdl", "openapi", "shacl"]
 classifiers = [
@@ -58,5 +58,5 @@ package-dir = {"kg" = "kg/kg"}
 
 # Tests: pytest im Wurzelordner des Repositorys
 [tool.pytest.ini_options]
-testpaths = ["kg/tests", "quellcode/tests", "bpmn_code/tests"]
+testpaths = ["kg/tests", "quellcode/tests", "bpmn_code/tests", "tools/tests"]
 pythonpath = [".", "kg", "kg/tests"]

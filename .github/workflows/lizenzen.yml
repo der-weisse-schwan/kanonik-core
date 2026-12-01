@@ -1,0 +1,61 @@
+# Lizenzen der Abhängigkeiten mit dem ScanCode Toolkit (tools/lizenzen_pruefen.py, Regeln tools/lizenz_regeln.yaml).
+#
+# Installiert kanonik-core mit den Extras aus den Regeln, scannt Metadaten und Lizenzdateien aller installierten Pakete
+# und bewertet sie: verbotene oder unbekannte Lizenzen ohne Ausnahme lassen den Lauf scheitern, „zu prüfen“ und
+# unbestätigte Ausnahmen sind Warnungen; dazu Pakete, die in NOTICE (Lizenzbericht) fehlen. Ergebnis in der
+# Job-Zusammenfassung, als Anmerkungen und im Artefakt lizenz-bericht (Bericht, ScanCode-JSON, SBOM als CycloneDX).
+#
+# Läuft, wenn sich Abhängigkeiten, Regeln oder das Werkzeug ändern, bei jedem Tag v*.*.* (SBOM zum Release),
+# wöchentlich (neue Versionen der Pakete) und von Hand.
+name: Lizenzen
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths: [pyproject.toml, NOTICE, tools/lizenz_regeln.yaml, tools/lizenzen_pruefen.py, .github/workflows/lizenzen.yml]
+  pull_request:
+    paths: [pyproject.toml, NOTICE, tools/lizenz_regeln.yaml, tools/lizenzen_pruefen.py, .github/workflows/lizenzen.yml]
+  schedule:
+    - cron: "23 5 * * 1"
+      timezone: "Europe/Berlin"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lizenzen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SCANCODE: scancode-toolkit-mini==33.0.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Installieren (Extras aus tools/lizenz_regeln.yaml)
+        shell: bash
+        run: |
+          extras=$(python -c "import re;m=re.search(r'^extras:\s*\[(.*)\]',open('tools/lizenz_regeln.yaml',encoding='utf-8').read(),re.M);print(','.join(x.strip() for x in m.group(1).split(',') if x.strip()))")
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet ".[$extras]"
+      - name: ScanCode (eigene Umgebung, wird nicht mitgeprüft)
+        shell: bash
+        run: pipx install --python "$(which python)" "$SCANCODE" && scancode --version
+      - name: Lizenzen prüfen
+        shell: bash
+        run: |
+          .venv/bin/python tools/lizenzen_pruefen.py --regeln tools/lizenz_regeln.yaml --titel kanonik-core \
+            --bericht lizenz-bericht --sbom lizenz-bericht/sbom.cdx.json --notice NOTICE --github
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: lizenz-bericht
+          path: lizenz-bericht/
+          retention-days: 90
