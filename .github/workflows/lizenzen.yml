@@ -3,7 +3,8 @@
 # Installiert kanonik-core mit den Extras aus den Regeln, scannt Metadaten und Lizenzdateien aller installierten Pakete
 # und bewertet sie: verbotene oder unbekannte Lizenzen ohne Ausnahme lassen den Lauf scheitern, „zu prüfen“ und
 # unbestätigte Ausnahmen sind Warnungen; dazu Pakete, die in NOTICE (Lizenzbericht) fehlen. Ergebnis in der
-# Job-Zusammenfassung, als Anmerkungen und im Artefakt lizenz-bericht (Bericht, ScanCode-JSON, SBOM als CycloneDX).
+# Job-Zusammenfassung, als Anmerkungen und im Artefakt lizenz-bericht (Bericht, ScanCode-JSON); dazu das Artefakt
+# drittanbieter: THIRD-PARTY-NOTICES.txt, THIRD-PARTY-LICENSES/ (Original-Lizenztexte), THIRD-PARTY-SBOM.json (CycloneDX).
 #
 # Läuft, wenn sich Abhängigkeiten, Regeln oder das Werkzeug ändern, bei jedem Tag v*.*.* (SBOM zum Release),
 # wöchentlich (neue Versionen der Pakete) und von Hand.
@@ -52,10 +53,16 @@ jobs:
         shell: bash
         run: |
           .venv/bin/python tools/lizenzen_pruefen.py --regeln tools/lizenz_regeln.yaml --titel kanonik-core \
-            --bericht lizenz-bericht --sbom lizenz-bericht/sbom.cdx.json --notice NOTICE --github
+            --bericht lizenz-bericht --drittanbieter lizenz-bericht/drittanbieter --notice NOTICE --github
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: lizenz-bericht
           path: lizenz-bericht/
+          retention-days: 90
+      - uses: actions/upload-artifact@v6          # Unterlagen für die Auslieferung: NOTICES, Lizenztexte, SBOM
+        if: always()
+        with:
+          name: drittanbieter
+          path: lizenz-bericht/drittanbieter/
           retention-days: 90

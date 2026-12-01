@@ -18,6 +18,11 @@ Ablauf:
   python tools/lizenzen_pruefen.py --regeln configuration/lizenz_regeln.yaml --bericht lizenz-bericht
   python tools/lizenzen_pruefen.py --regeln … --scan scan.json          vorhandene ScanCode-Ausgabe bewerten
   python tools/lizenzen_pruefen.py --regeln … --sbom sbom.cdx.json --github --notice NOTICE
+  python tools/lizenzen_pruefen.py --regeln … --drittanbieter dist/drittanbieter      Unterlagen für die Auslieferung
+
+Mit --drittanbieter ORDNER entstehen die Unterlagen für Kunden: THIRD-PARTY-NOTICES.txt (lesbar: Paket, Version,
+Lizenz, Copyright-Vermerke, Pflichten aus den Regeln), THIRD-PARTY-LICENSES/<paket>-<version>/ (die Original-
+Lizenztexte aus den Paketen) und THIRD-PARTY-SBOM.json (CycloneDX).
 
 ScanCode getrennt installieren (eigene Umgebung, damit seine Pakete nicht mitgeprüft werden):
   uv tool install scancode-toolkit-mini==33.0.0      bzw.  pipx install scancode-toolkit-mini==33.0.0
@@ -231,7 +236,7 @@ def vorbereiten(dists: list[dict], ziel: Path) -> dict[str, dict]:
 
 
 def scannen(ordner: Path, ausgabe: Path, scancode: list[str], prozesse: int, sbom: Path | None) -> None:
-    cmd = [*scancode, "-l", "-p", "-n", str(prozesse), "-q", "--strip-root", "--json", str(ausgabe)]
+    cmd = [*scancode, "-l", "-p", "-c", "-n", str(prozesse), "-q", "--strip-root", "--json", str(ausgabe)]
     if sbom:
         cmd += ["--cyclonedx", str(sbom)]
     cmd.append(str(ordner))
@@ -272,9 +277,9 @@ def auswerten(scan: dict, regeln: dict, pakete: dict[str, dict] | None = None) -
         if ordner not in je:
             d = (pakete or {}).get(ordner) or {}
             m = re.match(r"(.+)-([^-]+)\.dist-info$", ordner)
-            je[ordner] = {"paket": d.get("name") or (m.group(1) if m else ordner),
+            je[ordner] = {"ordner": ordner, "paket": d.get("name") or (m.group(1) if m else ordner),
                           "version": d.get("version") or (m.group(2) if m else ""), "deklariert": [], "dateien": {},
-                          "erwaehnungen": set()}
+                          "erwaehnungen": set(), "copyright": []}
         return je[ordner]
 
     for pk in scan.get("packages") or []:
@@ -292,6 +297,10 @@ def auswerten(scan: dict, regeln: dict, pakete: dict[str, dict] | None = None) -
         x = p(teile[0])
         if teile[-1] in ("METADATA", "PKG-INFO"):
             continue                                       # Kopf: über packages (deklariert)
+        for c in f.get("copyrights") or []:
+            t = " ".join(str(c.get("copyright") or "").split())
+            if t and t not in x["copyright"]:
+                x["copyright"].append(t)
         a, erw = datei_ausdruck(f, regeln.get("min_treffer", MIN_TREFFER))
         if a:
             x["dateien"]["/".join(teile[1:])] = a
@@ -327,7 +336,8 @@ def auswerten(scan: dict, regeln: dict, pakete: dict[str, dict] | None = None) -
             rest = stufe(extra) if extra else 0             # mit lizenzen: nur diese gelten als erlaubt
             urteil = "ausnahme" if rest == 0 else name(rest)
         kritisch = sorted({u for t, d in baeume for u in ursachen(t, regeln, extra, neutral if d else ())})
-        erg.append({"paket": x["paket"], "version": x["version"], "urteil": urteil,
+        erg.append({"paket": x["paket"], "version": x["version"], "urteil": urteil, "ordner": x["ordner"],
+                    "copyright": x["copyright"][:20], "pflichten": (ausnahme or {}).get("pflichten"),
                     "bestaetigt": bool((ausnahme or {}).get("bestaetigt")) if urteil == "ausnahme" else None,
                     "grund": (ausnahme or {}).get("grund") if urteil == "ausnahme" else None,
                     "lizenzen": lizenzen, "kritisch": kritisch, "deklariert": x["deklariert"], "dateien": x["dateien"],
@@ -343,6 +353,61 @@ def ausnahme_zu(paket: str, regeln: dict) -> dict | None:
     if n in regeln["ausnahmen"]:
         return regeln["ausnahmen"][n]
     return next((v for k, v in regeln["ausnahmen"].items() if any(c in k for c in "*?[") and fnmatch.fnmatchcase(n, k)), None)
+
+
+# --------------------------------------------------------------------------- Unterlagen für die Auslieferung
+NICHT_LIZENZ = {"METADATA", "PKG-INFO", "LICENSE-EXPRESSION.spdx"}
+
+
+def _ausdruck(r: dict) -> str:
+    """Lizenz für die Hinweise: die deklarierte (ohne bloße Verweise), sonst die gefundenen Lizenzen."""
+    d = [x for x in r["deklariert"] if x and "unknown" not in x.lower()]
+    return d[0] if d else " AND ".join(r["lizenzen"]) or "keine Angabe gefunden"
+
+
+def drittanbieter(erg: list[dict], ziel: Path, titel: str, pakete_ordner: Path | None, sbom: Path | None,
+                  scancode_version: str | None) -> dict:
+    """THIRD-PARTY-NOTICES.txt, THIRD-PARTY-LICENSES/ und THIRD-PARTY-SBOM.json nach ziel; Rückgabe: Zahlen."""
+    import datetime as dt
+    ziel.mkdir(parents=True, exist_ok=True)
+    lic = ziel / "THIRD-PARTY-LICENSES"
+    if lic.exists():
+        shutil.rmtree(lic)
+    lic.mkdir()
+    texte = 0
+    zeilen = [f"THIRD-PARTY-NOTICES – {titel}", "",
+              f"Stand {dt.date.today().isoformat()}. {titel} nutzt die folgenden Pakete Dritter. Ihre Original-Lizenztexte",
+              "stehen in THIRD-PARTY-LICENSES/<Paket>-<Version>/, die maschinenlesbare Übersicht in THIRD-PARTY-SBOM.json",
+              f"(CycloneDX). Erzeugt mit tools/lizenzen_pruefen.py und dem ScanCode Toolkit {scancode_version or ''}".rstrip() + ".", ""]
+    for r in sorted(erg, key=lambda r: norm(r["paket"])):
+        name = f"{norm(r['paket'])}-{r['version']}"
+        quelle = pakete_ordner / r["ordner"] if pakete_ordner and r.get("ordner") else None
+        kopiert = []
+        if quelle and quelle.is_dir():
+            for f in sorted(quelle.rglob("*")):
+                if f.is_file() and f.name not in NICHT_LIZENZ:
+                    z = lic / name / f.relative_to(quelle)
+                    z.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, z)
+                    kopiert.append(str(f.relative_to(quelle)))
+        if not kopiert:                                     # ohne Lizenzdatei: wenigstens die Angabe festhalten
+            (lic / name).mkdir(parents=True, exist_ok=True)
+            (lic / name / "LICENSE-AUS-METADATEN.txt").write_text(f"{r['paket']} {r['version']}: {_ausdruck(r)}\n"
+                                                                  "(Das Paket bringt keine eigene Lizenzdatei mit.)\n", encoding="utf-8")
+        texte += len(kopiert)
+        zeilen += ["-" * 100, f"{r['paket']} {r['version']}", f"  Lizenz: {_ausdruck(r)}"]
+        if len(r["lizenzen"]) > 1:
+            zeilen.append(f"  enthält Teile unter: {', '.join(r['lizenzen'])}")
+        for c in r.get("copyright") or []:
+            zeilen.append(f"  {c}")
+        zeilen.append(f"  Lizenztexte: THIRD-PARTY-LICENSES/{name}/" + (f" ({', '.join(kopiert[:6])}{' …' if len(kopiert) > 6 else ''})" if kopiert else ""))
+        if r.get("pflichten"):
+            zeilen.append(f"  Hinweis: {r['pflichten']}")
+        zeilen.append("")
+    (ziel / "THIRD-PARTY-NOTICES.txt").write_text("\n".join(zeilen), encoding="utf-8")
+    if sbom and sbom.exists() and sbom.resolve() != (ziel / "THIRD-PARTY-SBOM.json").resolve():
+        shutil.copyfile(sbom, ziel / "THIRD-PARTY-SBOM.json")
+    return {"pakete": len(erg), "lizenztexte": texte, "sbom": (ziel / "THIRD-PARTY-SBOM.json").exists()}
 
 
 def notice_fehlt(erg: list[dict], notice: Path) -> list[str]:
@@ -397,24 +462,33 @@ def main(argv=None) -> int:
     ap.add_argument("--titel", default=Path.cwd().name)
     ap.add_argument("--github", action="store_true", help="Anmerkungen (::error/::warning) und Job-Zusammenfassung")
     ap.add_argument("--streng", action="store_true", help="auch „zu prüfen“ und unbestätigte Ausnahmen lassen scheitern")
+    ap.add_argument("--drittanbieter", type=Path, help="Unterlagen für Kunden: THIRD-PARTY-NOTICES.txt, -LICENSES/, -SBOM.json")
+    ap.add_argument("--pakete", type=Path, help="mit --scan: vorbereiteter Ordner der Pakete (für THIRD-PARTY-LICENSES)")
     a = ap.parse_args(argv)
+    if a.drittanbieter and not a.sbom:
+        a.sbom = a.drittanbieter / "THIRD-PARTY-SBOM.json"
+    tmp = None
     try:
         regeln = regeln_laden(a.regeln)
         a.bericht.mkdir(parents=True, exist_ok=True)
-        pakete = None
+        pakete, ordner = None, a.pakete
         if a.scan:
             scan = json.loads(a.scan.read_text(encoding="utf-8"))
         else:
             eigene = {norm(e) for e in regeln["eigene"]}
             dists = [d for d in verteilungen(a.python) if norm(d["name"]) not in eigene]
-            with tempfile.TemporaryDirectory(prefix="lizenzen-") as tmp:
-                ordner = Path(tmp) / "pakete"
-                pakete = vorbereiten(dists, ordner)
-                ausgabe = a.bericht / "scancode.json"
-                scannen(ordner, ausgabe, a.scancode.split(), a.prozesse, a.sbom)
+            tmp = Path(tempfile.mkdtemp(prefix="lizenzen-"))      # bleibt bis zum Ende (Lizenztexte für --drittanbieter)
+            ordner = tmp / "pakete"
+            pakete = vorbereiten(dists, ordner)
+            ausgabe = a.bericht / "scancode.json"
+            if a.sbom:
+                a.sbom.parent.mkdir(parents=True, exist_ok=True)
+            scannen(ordner, ausgabe, a.scancode.split(), a.prozesse, a.sbom)
             scan = json.loads(ausgabe.read_text(encoding="utf-8"))
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
         print(f"Fehler: {e}", file=sys.stderr)
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
         return 2
     erg = auswerten(scan, regeln, pakete)
     version = next((h.get("tool_version") for h in scan.get("headers") or [] if h.get("tool_version")), None)
@@ -423,6 +497,12 @@ def main(argv=None) -> int:
     (a.bericht / "lizenzen.md").write_text(md, encoding="utf-8")
     (a.bericht / "lizenzen.json").write_text(json.dumps({"scancode": version, "pakete": erg, "nicht_in_notice": fehlt},
                                                         ensure_ascii=False, indent=1), encoding="utf-8")
+    if a.drittanbieter:
+        z = drittanbieter(erg, a.drittanbieter, a.titel, ordner, a.sbom, version)
+        print(f"Unterlagen für die Auslieferung: {z['pakete']} Pakete, {z['lizenztexte']} Lizenztexte, "
+              f"SBOM {'ja' if z['sbom'] else 'nein'} -> {a.drittanbieter}")
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
     f, w = [r for r in erg if fehler(r)], [r for r in erg if warnung(r)]
     for r in erg if a.github else []:
         if fehler(r) or warnung(r):

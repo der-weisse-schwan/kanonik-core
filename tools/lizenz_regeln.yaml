@@ -31,6 +31,10 @@ erlaubt:
   - W3C
   - W3C-20150513
   - NCSA
+  - blessing
+  - fmt-exception
+  - ICU
+  - NAIST-2003
   - HPND
   - HPND-*
   - ZPL-2.1
@@ -114,3 +118,9 @@ ausnahmen:
     grund: "Lizenzdatei listet gebündelte Laufzeitbibliotheken (libgfortran: GPL-3.0 mit GCC-Ausnahme, LGPL-Teile); ScanCode erkennt Teile davon als GPL-3.0 ohne Ausnahme"
     lizenzen: [GPL-3.0-only, GPL-3.0-or-later, LGPL-2.1-or-later, LGPL-2.0-or-later, LGPL-2.1-only]
     bestaetigt: false
+  owlrl:
+    grund: "W3C-Software-Lizenz (permissiv); ScanCode erkennt einen Teil der Metadaten nur als „freie unbekannte“ Lizenz"
+    pflichten: "Copyright- und Lizenzhinweise beilegen"
+    lizenzen: [LicenseRef-scancode-free-unknown]
+    bestaetigt: true
+    am: 2026-12-02

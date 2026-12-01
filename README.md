@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: der-weisse-schwan/kanonik-core@v0.4.4
+      - uses: der-weisse-schwan/kanonik-core@v0.4.5
 ```
 
 Every finding appears as an annotation on the changed file in the pull request – on the BPMN element or the Java

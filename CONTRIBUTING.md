@@ -34,7 +34,8 @@ or unknown licenses. Add the package to the license report in `NOTICE`. Locally:
 
 ```bash
 pipx install scancode-toolkit-mini==33.0.0
-python tools/lizenzen_pruefen.py --regeln tools/lizenz_regeln.yaml --notice NOTICE --bericht lizenz-bericht
+python tools/lizenzen_pruefen.py --regeln tools/lizenz_regeln.yaml --notice NOTICE --bericht lizenz-bericht \
+    --drittanbieter lizenz-bericht/drittanbieter   # THIRD-PARTY-NOTICES.txt, -LICENSES/, -SBOM.json
 ```
 
 ## Developer Certificate of Origin

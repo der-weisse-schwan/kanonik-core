@@ -132,3 +132,32 @@ def test_auswerten_und_main(regeln, tmp_path, capsys):
     assert LP.main(["--regeln", str(r), "--scan", str(f), "--bericht", str(tmp_path / "c"), "--streng", "--github"]) == 1
     assert "::error title=Lizenz schwach::" in capsys.readouterr().out
     assert LP.main(["--regeln", str(tmp_path / "fehlt.yaml"), "--scan", str(f)]) == 2
+
+
+def test_drittanbieter(regeln, tmp_path):
+    """Unterlagen für die Auslieferung: Hinweise mit Lizenz, Copyright und Pflichten, Original-Lizenztexte, SBOM."""
+    pakete = tmp_path / "pakete"
+    (pakete / "frei-1.0.dist-info" / "licenses").mkdir(parents=True)
+    (pakete / "frei-1.0.dist-info" / "licenses" / "LICENSE").write_text("MIT License …", encoding="utf-8")
+    (pakete / "frei-1.0.dist-info" / "METADATA").write_text("Name: frei\n", encoding="utf-8")
+    (pakete / "gebuendelt-2.0.dist-info").mkdir()
+    s = scan(("frei-1.0.dist-info", "MIT", {"licenses/LICENSE": "MIT"}), ("gebuendelt-2.0.dist-info", "BSD-3-Clause", {}))
+    s["files"][1]["copyrights"] = [{"copyright": "Copyright (c) 2026  Beispiel GmbH"}]
+    f = tmp_path / "scan.json"
+    f.write_text(json.dumps(s), encoding="utf-8")
+    r = tmp_path / "regeln.yaml"
+    r.write_text(REGELN.replace('gebuendelt: {grund: "Laufzeitbibliothek mit Ausnahme", lizenzen: [GPL-3.0-only]}',
+                                'gebuendelt: {grund: "Laufzeitbibliothek", lizenzen: [GPL-3.0-only], pflichten: "Lizenztext beilegen"}'),
+                 encoding="utf-8")
+    sbom = tmp_path / "sbom.json"
+    sbom.write_text('{"bomFormat": "CycloneDX"}', encoding="utf-8")
+    ziel = tmp_path / "dritt"
+    assert LP.main(["--regeln", str(r), "--scan", str(f), "--pakete", str(pakete), "--sbom", str(sbom), "--drittanbieter", str(ziel),
+                    "--bericht", str(tmp_path / "b"), "--titel", "Beispiel"]) == 0
+    t = (ziel / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    assert "THIRD-PARTY-NOTICES – Beispiel" in t and "frei 1.0\n  Lizenz: MIT" in t and "Copyright (c) 2026 Beispiel GmbH" in t
+    assert "Hinweis: Lizenztext beilegen" in t and "THIRD-PARTY-LICENSES/frei-1.0/ (licenses/LICENSE)" in t
+    assert (ziel / "THIRD-PARTY-LICENSES" / "frei-1.0" / "licenses" / "LICENSE").read_text(encoding="utf-8") == "MIT License …"
+    assert not (ziel / "THIRD-PARTY-LICENSES" / "frei-1.0" / "METADATA").exists()
+    assert "keine eigene Lizenzdatei" in (ziel / "THIRD-PARTY-LICENSES" / "gebuendelt-2.0" / "LICENSE-AUS-METADATEN.txt").read_text(encoding="utf-8")
+    assert json.loads((ziel / "THIRD-PARTY-SBOM.json").read_text(encoding="utf-8"))["bomFormat"] == "CycloneDX"

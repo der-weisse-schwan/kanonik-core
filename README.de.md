@@ -64,7 +64,7 @@ für Rückgabewert 1 bei Befunden (CI). Im Ordner `kanonik-befunde/` stehen `bef
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: der-weisse-schwan/kanonik-core@v0.4.4
+- uses: der-weisse-schwan/kanonik-core@v0.4.5
   with:
     language: de          # Bericht und Anmerkungen auf Deutsch
     fail-on: error        # error (scheitert zur Laufzeit) | warning (jeder Befund) | never
