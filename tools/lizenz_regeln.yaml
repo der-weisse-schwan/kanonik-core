@@ -110,14 +110,20 @@ ignorieren:
 # Ausnahmen je Paket: grund (Pflicht), bestaetigt (true erst nach Prüfung, sonst Warnung), lizenzen (nur diese gelten als
 # erlaubt; ohne: das ganze Paket)
 ausnahmen:
+  # NumPy und SciPy (BSD-3-Clause) mit gebündeltem OpenBLAS/LAPACK (BSD) und libgfortran (GPL-3.0 mit GCC Runtime
+  # Library Exception): erlaubt (Auskunft vom 02.12.2026). ScanCode erkennt den libgfortran-Text teils ohne die Ausnahme.
   numpy:
-    grund: "Lizenzdatei listet gebündelte Laufzeitbibliotheken (libgfortran: GPL-3.0 mit GCC-Ausnahme; ScanCode erkennt Teile davon als GPL-3.0 ohne Ausnahme)"
-    lizenzen: [GPL-3.0-only, GPL-3.0-or-later]
-    bestaetigt: false
+    grund: "BSD-3-Clause; gebündelt OpenBLAS/LAPACK (BSD) und libgfortran (GPL-3.0 mit GCC Runtime Library Exception – erlaubt die Weitergabe)"
+    pflichten: "Lizenztexte von NumPy, OpenBLAS und libgfortran beilegen (THIRD-PARTY-LICENSES)"
+    lizenzen: [GPL-3.0-only, GPL-3.0-or-later, LGPL-2.0-or-later, LGPL-2.1-only, LGPL-3.0-only]
+    bestaetigt: true
+    am: 2026-12-02
   scipy:
-    grund: "Lizenzdatei listet gebündelte Laufzeitbibliotheken (libgfortran: GPL-3.0 mit GCC-Ausnahme, LGPL-Teile); ScanCode erkennt Teile davon als GPL-3.0 ohne Ausnahme"
+    grund: "BSD-3-Clause; gebündelt OpenBLAS/LAPACK (BSD) und libgfortran (GPL-3.0 mit GCC Runtime Library Exception – erlaubt die Weitergabe)"
+    pflichten: "Lizenztexte von SciPy, OpenBLAS und libgfortran beilegen (THIRD-PARTY-LICENSES)"
     lizenzen: [GPL-3.0-only, GPL-3.0-or-later, LGPL-2.1-or-later, LGPL-2.0-or-later, LGPL-2.1-only]
-    bestaetigt: false
+    bestaetigt: true
+    am: 2026-12-02
   owlrl:
     grund: "W3C-Software-Lizenz (permissiv); ScanCode erkennt einen Teil der Metadaten nur als „freie unbekannte“ Lizenz"
     pflichten: "Copyright- und Lizenzhinweise beilegen"
