@@ -552,7 +552,7 @@ def fremde_worker(d: Path, repo: Path | None) -> list[dict]:
 
 
 def lesen(repo: Path | None, dienste: dict) -> dict:
-    out = {"repo": str(repo) if repo else None, "dienste": {}}
+    out = {"repo": paths.ausgabe(repo) if repo else None, "dienste": {}}   # nie absolut (Benutzername)
     je = {}
     for name, d in dienste.items():
         klassen = je.setdefault(name, [])

@@ -253,7 +253,7 @@ def main(argv=None):
         modelle.append(x)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"repo": str(repo) if repo else None, "modelle": modelle}, ensure_ascii=False, indent=1), encoding="utf-8")
+    out.write_text(json.dumps({"repo": paths.ausgabe(repo) if repo else None, "modelle": modelle}, ensure_ascii=False, indent=1), encoding="utf-8")
     n = sum(len(m.get("prozesse", [])) for m in modelle)
     print(f"{len(modelle)} Dateien, {n} Prozesse -> {out}")
 

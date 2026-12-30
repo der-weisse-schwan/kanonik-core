@@ -141,6 +141,36 @@ def rel(p: Path) -> str:
     return str(q)
 
 
+def ausgabe(p) -> str | None:
+    """Pfad für erzeugte Dateien: relativ zur Domäne bzw. zum Kern, sonst relativ zur Domäne mit ../ (wie code.repo in
+    input/inputs.json), sonst nur der Name – nie absolut, damit kein Benutzername aus dem Ordner der Installation in
+    Ausgaben steht (Befund 30.12.2026). Umkehrung: aus_ausgabe()."""
+    if p is None or p == "":
+        return None
+    q = Path(p).resolve()
+    for b in dict.fromkeys((BASE.resolve(), ROOT.resolve())):
+        try:
+            return q.relative_to(b).as_posix() or "."
+        except ValueError:
+            pass
+    try:
+        r = Path(os.path.relpath(q, BASE.resolve())).as_posix()
+        if not Path(r).is_absolute():
+            return r
+    except ValueError:                                         # anderes Laufwerk
+        pass
+    return q.name
+
+
+def aus_ausgabe(p) -> Path | None:
+    """Pfad aus einer erzeugten Datei (ausgabe()) wieder absolut: relativ zur Domäne; ältere Dateien mit absolutem Pfad
+    bleiben gültig."""
+    if not p:
+        return None
+    q = Path(p)
+    return q if q.is_absolute() else (BASE / q).resolve()
+
+
 def from_rel(p) -> Path:
     """Umkehrung von rel(): relativer Pfad aus Protokollen (z. B. report.json) – erst in der Domäne, dann im Kern."""
     q = Path(p)

@@ -671,7 +671,7 @@ def github_anmerkungen(befunde: list[dict], code: dict, repo: Path | None, praef
 def schreiben(out_dir: Path, quelle: dict, code: dict, sprache: str = "en") -> list[dict]:
     befunde = ModellCode(out_dir, quelle=quelle, code=code).pruefen()
     out_dir.mkdir(parents=True, exist_ok=True)
-    repo = Path(quelle["repo"]) if quelle.get("repo") else None
+    repo = paths.aus_ausgabe(quelle.get("repo"))         # in out/code/*.json relativ zur Domäne
     (out_dir / "befunde.json").write_text(json.dumps({"befunde": befunde}, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "befunde.md").write_text(bericht(befunde, quelle, code, sprache), encoding="utf-8")
     (out_dir / "befunde.sarif").write_text(json.dumps(sarif(befunde, code, repo, sprache), ensure_ascii=False, indent=1), encoding="utf-8")
@@ -734,7 +734,7 @@ def main(argv=None):
         print(f"{len(q['modelle'])} BPMN/DMN-Dateien, {sum(len(d['klassen']) for d in c['dienste'].values())} Klassen")
     if a.github:
         import os
-        repo = Path(q["repo"]) if q.get("repo") else None
+        repo = paths.aus_ausgabe(q.get("repo"))
         praefix = os.path.relpath(repo, Path.cwd()).replace("\\", "/") if repo else ""
         for z in github_anmerkungen(befunde, c, repo, "" if praefix == "." else praefix, a.sprache):
             print(z)

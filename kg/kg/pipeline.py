@@ -50,6 +50,12 @@ def _de_folge(d):
     return (0, int(d.de_id), "") if str(d.de_id).isdigit() else (1, 0, str(d.de_id))
 
 
+def _aus(p) -> str | None:
+    """Pfad in Ausgaben ohne absoluten Teil (kanonik.paths.ausgabe; Befund 30.12.2026: Benutzername im Pfad)."""
+    from kanonik import paths
+    return paths.ausgabe(p) if p else p
+
+
 def _csv(path: Path, rows: list[dict]):
     path.parent.mkdir(parents=True, exist_ok=True)
     cols: dict[str, None] = {}
@@ -180,7 +186,7 @@ def run(cfg: Config) -> dict:
     _csv(sch / "json_xsd_alignment.csv", links_json)
 
     # Eingaben: jede gelesene WSDL/XSD-Datei und Abdeckung je Nachricht (XSD / JSON / Service)
-    _csv(sch / "inventory.csv", ss.inventory)
+    _csv(sch / "inventory.csv", [{**r, "source": _aus(r.get("source"))} if r.get("source") else r for r in ss.inventory])
     cov_rows = []
     for code in sorted(set(ss.messages) | set(docs)):
         svcs = sorted(s.short_name for s in ss.services.values() if code in s.message_files)
@@ -193,8 +199,8 @@ def run(cfg: Config) -> dict:
                                      "nur XSD – keine Nachrichtenstruktur (kein Titel, keine Feldnummern)")})
     _csv(sch / "message_coverage.csv", cov_rows)
     inputs = {
-        "wsdl_paths": [str(x) for x in cfg.wsdl or []],
-        "api_paths": [str(x) for x in cfg.api or []],
+        "wsdl_paths": [_aus(x) for x in cfg.wsdl or []],
+        "api_paths": [_aus(x) for x in cfg.api or []],
         "services": sorted(ss.services),
         "files": dict(Counter(f"{r['kind']}:{r['status']}" for r in ss.inventory)),
         "messages_xsd": len(ss.messages), "messages_json": len(docs),
@@ -326,7 +332,7 @@ def build_graph(ss, docs, elements, cls, va, m: Matcher, feld_nr, occ_rules, va_
         gb.node("Service", {"id": s.name, "name": s.short_name, "direction": s.direction,
                             "portType": s.port_type, "version": s.artefakt_version,
                             "documentation": s.documentation, "namespace": s.target_namespace,
-                            "sourceFile": src.get("source"), "sourceArchive": src.get("archive"),
+                            "sourceFile": _aus(src.get("source")), "sourceArchive": src.get("archive"),
                             # Code First: Beschreibung (OpenAPI/AsyncAPI) statt WSDL – eigene Namen, kein WSDL-Bezug
                             **({"specFile": src.get("file"), "specSha1": src.get("sha1")} if src.get("kind") == "api_service"
                                else {"wsdlFile": src.get("file"), "wsdlSha1": src.get("sha1")})})
